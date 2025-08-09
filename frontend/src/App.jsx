@@ -17,8 +17,8 @@ function App() {
         </a>
       </div>
 
-      <h1 className="text-center text-4xl font-extrabold mb-6">
-        Vite + React + Tailwind
+      <h1 className="text-center text-4xl bg-red-600 font-extrabold mb-6">
+        Vite + Re + Tailwind
       </h1>
 
       <div className="flex flex-col items-center bg-white p-6 rounded-lg shadow-md max-w-sm mx-auto">
