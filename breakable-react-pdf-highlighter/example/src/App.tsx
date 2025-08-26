@@ -158,15 +158,15 @@ export function App() {
                 content,
                 hideTipAndSelection,
                 transformSelection,
-              ) => (
-                <Tip
-                  onOpen={transformSelection}
-                  onConfirm={(comment) => {
-                    addHighlight({ content, position, comment });
-                    hideTipAndSelection();
-                  }}
-                />
-              )}
+              ) => {
+                addHighlight({
+                  content,
+                  position,
+                  comment: { text: "" }
+                });
+                hideTipAndSelection();
+                return null;
+              }}
               highlightTransform={(
                 highlight,
                 index,
