@@ -4,40 +4,98 @@ import viteLogo from '/vite.svg'
 import './index.css'  // Make sure this imports Tailwind directives
 
 function App() {
-  const [count, setCount] = useState(0)
 
   return (
     <>
-      <div className="flex justify-center gap-8 p-6">
-        <a href="https://vite.dev" target="_blank" rel="noopener noreferrer">
-          <img src={viteLogo} className="h-16 w-16 hover:scale-110 transition-transform" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank" rel="noopener noreferrer">
-          <img src={reactLogo} className="h-16 w-16 hover:scale-110 transition-transform" alt="React logo" />
-        </a>
+      <div className="h-screen flex flex-col items-center justify-center bg-yellow-50"> 
+
+        <TextBox></TextBox>
+        <BloomLevels></BloomLevels>
+
       </div>
-
-      <h1 className="text-center text-4xl bg-red-600 font-extrabold mb-6">
-        Vite + Re + Tailwind
-      </h1>
-
-      <div className="flex flex-col items-center bg-white p-6 rounded-lg shadow-md max-w-sm mx-auto">
-        <button 
-          className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition"
-          onClick={() => setCount(count + 1)}
-        >
-          count is {count}
-        </button>
-        <p className="mt-4 text-gray-700">
-          Edit <code className="bg-gray-200 px-1 rounded">src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-
-      <p className="mt-8 text-center text-gray-600">
-        Click on the Vite and React logos to learn more
-      </p>
+      
     </>
   )
+}
+
+function TextBox() {
+
+  const [isTyping, setIsTyping] = useState(false);
+  const [isBloomed, setIsBloomed] = useState(false);
+
+
+  const [text, setText] = useState("Type Question or Drop/Choose PDF");
+
+  return (
+
+    <form className='w-1/3 p-10 bg-orange-100'>
+
+
+      <div className='w-full'>
+
+        <textarea 
+          className="w-full p-2 resize-none bg-orange-100"
+          value={text}
+          rows={3}
+          onChange={(e) => {
+            if (e.target.value != "") { setIsTyping(true); }
+            else { setIsTyping(false); }
+            setText(e.target.value);
+          }
+          }
+          onFocus={(e) => {
+            e.target.select();
+          }}
+        />
+
+        {isTyping ? 
+          <button className='border p-3 bg-yellow-50' onClick={(e) => {
+            e.preventDefault();
+            setText("");
+            setIsTyping(false);
+          }}>Clear</button> 
+          : 
+          <button className='border p-3 bg-yellow-50'>Attach</button>
+        }
+        
+        <button className='border p-3 float-right bg-yellow-50'>Submit</button>
+
+
+      </div>
+    
+
+    </form>
+
+  )
+
+}
+
+function BloomLevels() {
+
+  return ( 
+
+    <div className='w-2/3 bg-orange-200'>
+
+      <button></button>
+
+    </div>
+
+  )
+
+}
+
+function Sessions() {
+
+  return (
+
+    <div className='w-2/3 bg-orange-200'>
+
+      <button></button>
+
+    </div>
+
+  )
+
 }
 
 export default App
