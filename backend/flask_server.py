@@ -26,6 +26,10 @@ questions = db.questions
 
 @app.route('/add_question', methods=['POST'])
 def add_question():
+    """
+    add a single question to the mongo database
+    :return:
+    """
     data = request.get_json()
     question_text = data.get('q_text') # the question text
 
@@ -39,6 +43,10 @@ def add_question():
 
 @app.route('/get_questions', methods=['GET'])
 def get_question():
+    """
+    Get all questions from the database.
+    :return:
+    """
     all_questions = list(questions.find())  # Fetch all questions from the database
     for todo in all_questions:
         todo['_id'] = str(todo['_id'])  # Convert MongoDB ObjectId to string
