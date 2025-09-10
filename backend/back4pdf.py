@@ -8,16 +8,12 @@ import logging
 import re
 from bson import ObjectId  # <-- Needed to handle MongoDB _id
 
-# ========================
-# MongoDB Setup
-# ========================
+#mongodb setup
 client = MongoClient("mongodb://localhost:27017/")
 db = client["bloomiq_db"]
 collection = db["analysis_results"]
 
-# ========================
-# Helper Function
-# ========================
+#helper function
 def extract_mark_and_clean_text(text):
     """
     Extract mark from square brackets at the end of text and return clean text + mark.
@@ -33,15 +29,11 @@ def extract_mark_and_clean_text(text):
     else:
         return text.strip(), None
 
-# ========================
-# Flask App Setup
-# ========================
+#flask setup
 app = Flask(__name__)
 CORS(app)  # Enable CORS for React frontend
 
-# ========================
-# Load Hugging Face Model
-# ========================
+#load model
 print("Loading BloomIQ model...")
 try:
     pipe = pipeline("text-classification", model="uw-vta/bloominzer-0.1", top_k=None)
@@ -50,9 +42,7 @@ except Exception as e:
     print(f"Error loading model: {e}")
     pipe = None
 
-# ========================
-# Analyze Endpoint
-# ========================
+#analyze endpoint
 @app.route('/api/analyze', methods=['POST'])
 def analyze_texts():
     try:
@@ -136,9 +126,7 @@ def analyze_texts():
         print(f"Error in analyze_texts: {e}")
         return jsonify({"error": str(e)}), 500
 
-# ========================
-# Health Check Endpoint
-# ========================
+#health check endpoint
 @app.route('/api/health', methods=['GET'])
 def health_check():
     return jsonify({
@@ -146,9 +134,7 @@ def health_check():
         "model_loaded": pipe is not None
     })
 
-# ========================
-# Start the Server
-# ========================
+#start server
 if __name__ == '__main__':
     print("Starting BloomIQ Analysis Server...")
     print("Server will run on: http://localhost:5001")
