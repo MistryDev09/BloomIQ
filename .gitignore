@@ -26,5 +26,7 @@ dist-ssr
 *.sw?
 
 *.env
+venv
+venv/
 
 breakable-react-pdf-highlighter
