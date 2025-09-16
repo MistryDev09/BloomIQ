@@ -1,3 +1,5 @@
+import json
+
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure, OperationFailure
 from typing import Dict, Any, Optional, List, Union
@@ -5,6 +7,10 @@ import uuid
 import re
 from bson import ObjectId
 from datetime import datetime
+
+'''Text Manager'''
+from backend.text_Manager import text_Manager
+text_manager = text_Manager()
 
 
 class dbCommunicator:
@@ -27,39 +33,12 @@ class dbCommunicator:
         except ConnectionFailure as e:
             raise ConnectionError(f"Failed to connect to MongoDB: {e}")
 
-    def _extract_mark_from_text(self, text: str):
-        """
-        Extract mark from text and return clean text and mark value.
-        Supports formats like: "Mark: 78 |", "[MARK=72]", "(Mark: 65)"
 
-        Args:
-            text (str): Original text that may contain mark information
-
-        Returns:
-            tuple[str, Optional[int]]: (clean_text, mark_value)
-        """
-        # Pattern to match various mark formats
-        patterns = r'\s*\[(\d+)\]\s*$'
-
-        clean_text = text
-        mark = None
-
-        for pattern in patterns:
-            match = re.search(pattern, text)
-            if match:
-                mark = int(match.group(1))
-                clean_text = re.sub(pattern, '', text).strip()
-                # Clean up extra spaces and separators
-                clean_text = re.sub(r'\s+', ' ', clean_text).strip()
-                break
-
-        return clean_text, mark
-
-    def _generate_question_id(self) -> str:
+    def generate_question_id(self) -> str:
         """Generate a MongoDB ObjectId as string for question ID."""
         return str(ObjectId())
 
-    def _generate_document_id(self) -> str:
+    def generate_document_id(self) -> str:
         """Generate a UUID for document ID."""
         return str(uuid.uuid4())
 
@@ -84,21 +63,24 @@ class dbCommunicator:
             collection = self.db[collection_name]
 
             if document_id is None:
-                document_id = self._generate_document_id()
+                document_id = self.generate_document_id()
 
             # Process questions and extract marks
             questions = []
             for text in question_texts:
-                clean_text, mark = self._extract_mark_from_text(text)
 
-                question = {
-                    "_id": self._generate_question_id(),
+                clean_text, mark = text_Manager.extract_mark_from_text(text)
+
+                one_question = {
+                    "_id": self.generate_question_id(),
                     "text": text,
                     "clean_text": clean_text,
                     "mark": mark,
+                    "flag": 0, # -1 = unclassified, 0 = classified, 1 = reviewed
+                    "label": None,  # To be populated by classification service
                     "classifications": []  # To be populated by classification service
                 }
-                questions.append(question)
+                questions.append(one_question)
 
             # Create the document structure
             document = {
@@ -108,8 +90,8 @@ class dbCommunicator:
                 "numQuestions": len(questions),
                 "averageConfidence": 0.0,
                 "questions": questions,
-                "created_at": datetime.utcnow(),
-                "updated_at": datetime.utcnow()
+                "created_at": datetime.now(),
+                "updated_at": datetime.now()
             }
 
             result = collection.insert_one(document)
@@ -123,7 +105,7 @@ class dbCommunicator:
     def update_question_classifications(self,
                                         document_id: str,
                                         question_id: str,
-                                        classifications: List[Dict[str, Any]],
+                                        list_of_classifications: List[Dict[Any, Any]],
                                         collection_name: str = "bloom_classifications") -> bool:
         """
         Update the classifications for a specific question.
@@ -131,14 +113,18 @@ class dbCommunicator:
         Args:
             document_id (str): Document ID
             question_id (str): Question ID within the document
-            classifications (List[Dict]): List of classification results
+            list_of_classifications (List[Dict]): List of classification results
             collection_name (str): Collection name
 
         Returns:
             bool: True if successful, False otherwise
+
         """
         try:
             collection = self.db[collection_name]
+
+            sorted_results = sorted(list_of_classifications[0], key=lambda x: x['score'], reverse=True)
+            new_label = sorted_results[0]['label']
 
             # Update the specific question's classifications
             result = collection.update_one(
@@ -148,8 +134,9 @@ class dbCommunicator:
                 },
                 {
                     "$set": {
-                        "questions.$.classifications": classifications,
-                        "updated_at": datetime.utcnow()
+                        "questions.$.label": new_label,
+                        "questions.$.classifications": sorted_results,
+                        "updated_at": datetime.now()
                     }
                 }
             )
@@ -186,7 +173,7 @@ class dbCommunicator:
             collection = self.db[collection_name]
 
             # Extract mark and clean text
-            clean_text, mark = self._extract_mark_from_text(new_text)
+            clean_text, mark = text_manager.extract_mark_from_text(new_text)
 
             # Update the specific question
             result = collection.update_one(
@@ -213,6 +200,7 @@ class dbCommunicator:
     def add_question_to_document(self,
                                  document_id: str,
                                  question_text: str,
+                                 list_of_classifications: List[Dict[Any, Any]] = None,
                                  collection_name: str = "bloom_classifications") -> Optional[str]:
         """
         Add a new question to an existing document.
@@ -221,23 +209,29 @@ class dbCommunicator:
             document_id (str): Document ID
             question_text (str): Question text to add
             collection_name (str): Collection name
+            list_of_classifications: List[Dict[Any, Any]]
 
         Returns:
             Optional[str]: Question ID if successful, None otherwise
+
         """
         try:
             collection = self.db[collection_name]
 
             # Create new question
-            clean_text, mark = self._extract_mark_from_text(question_text)
-            question_id = self._generate_question_id()
+            clean_text, mark = text_manager.extract_mark_from_text(question_text)
+            question_id = self.generate_question_id()
+            sorted_results = sorted(list_of_classifications[0], key=lambda x: x['score'], reverse=True)
+            new_label = sorted_results[0]['label']
 
             new_question = {
                 "_id": question_id,
                 "text": question_text,
                 "clean_text": clean_text,
                 "mark": mark,
-                "classifications": []
+                "flag": -1,  # -1 = unclassified, 0 = classified, 1 = reviewed
+                "label": new_label,  # To be populated by classification service
+                "classifications": list_of_classifications  # To be populated by classification service
             }
 
             # Add question to document and increment numQuestions
@@ -246,7 +240,7 @@ class dbCommunicator:
                 {
                     "$push": {"questions": new_question},
                     "$inc": {"numQuestions": 1},
-                    "$set": {"updated_at": datetime.utcnow()}
+                    "$set": {"updated_at": datetime.now()}
                 }
             )
 
@@ -258,45 +252,8 @@ class dbCommunicator:
             print(f"Error adding question to document: {e}")
             return None
 
-    def remove_question_from_document(self,
-                                      document_id: str,
-                                      question_id: str,
-                                      collection_name: str = "bloom_classifications") -> bool:
-        """
-        Remove a question from a document.
 
-        Args:
-            document_id (str): Document ID
-            question_id (str): Question ID to remove
-            collection_name (str): Collection name
-
-        Returns:
-            bool: True if successful, False otherwise
-        """
-        try:
-            collection = self.db[collection_name]
-
-            # Remove question and decrement numQuestions
-            result = collection.update_one(
-                {"_id": document_id},
-                {
-                    "$pull": {"questions": {"_id": question_id}},
-                    "$inc": {"numQuestions": -1},
-                    "$set": {"updated_at": datetime.utcnow()}
-                }
-            )
-
-            if result.modified_count > 0:
-                # Recalculate average confidence
-                self._recalculate_average_confidence(document_id, collection_name)
-                return True
-            return False
-
-        except Exception as e:
-            print(f"Error removing question from document: {e}")
-            return False
-
-    def _recalculate_average_confidence(self, document_id: str, collection_name: str):
+    def recalculate_average_confidence(self, document_id: str, collection_name: str):
         """Recalculate and update the average confidence for a document."""
         try:
             collection = self.db[collection_name]
@@ -438,15 +395,22 @@ if __name__ == "__main__":
 
         # Example question texts with various mark formats
         question_texts = [
-            "Mark: 78 | Build a Flask API that classifies Bloom levels for each question.",
-            "Critique the system architecture for scalability and fault tolerance. [MARK=72]",
+            "Build a Flask API that classifies Bloom levels for each question.  [7]",
+            "Critique the system architecture for scalability and fault tolerance. [3]",
             "Just a plain sentence with no explicit mark."
         ]
 
+        payload = {"question_texts": question_texts}
+        random = json.dumps(payload, indent=2)
+        data = json.loads(random)
+        q = data.get("question_texts")
+        print(q)
+
+
         # Create a new Bloom classification document
         doc_id = db.create_bloom_document(
-            document_name="Bloom Classification Results",
-            question_texts=question_texts
+            document_name="Test Document 2",
+            question_texts=q
         )
         print(f"Created document with ID: {doc_id}")
 
