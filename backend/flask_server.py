@@ -7,6 +7,10 @@ import os
 
 from backend.Model_Manager import ModelManager
 
+""" STARTING MONGO SERVER
+brew services start mongodb/brew/mongodb-community
+"""
+
 app = Flask(__name__)
 
 '''DB CONNECTION'''
