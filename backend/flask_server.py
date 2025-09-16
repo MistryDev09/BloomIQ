@@ -4,6 +4,8 @@ from pymongo import MongoClient
 import torch
 from transformers import pipeline
 import os
+from DBcomunicator import dbCommunicator
+from text_Manager import text_Manager
 
 from backend.Model_Manager import ModelManager
 
@@ -14,14 +16,10 @@ brew services start mongodb/brew/mongodb-community
 app = Flask(__name__)
 
 '''DB CONNECTION'''
-client = MongoClient(os.getenv("MONGO_URI", "mongodb://127.0.0.1:27017"))
-#database connection
-db = client.flask_database
-# collection
-questions = db.questions
+db = dbCommunicator()
 
 '''MODEL LOADING'''
-model = ModelManager()
+model = text_Manager()
 
 @app.route('/add_question', methods=['POST'])
 def add_question():
@@ -43,6 +41,20 @@ def add_question():
     }
     insert_result = questions.insert_one(result_data)  # Insert the question into the database
     return jsonify({'message': 'question added', 'id': str(insert_result.inserted_id)}), 201
+
+@app.route('/analyze_single_question', methods=['GET'])
+def analyze_single_question():
+    """
+    Analyze a single question passed as a query parameter.
+    :return:
+    """
+    question_text = request.args.get('q_text')
+    classification_results = model.analyze_single_question(question_text)
+    result_data = {
+        'text': question_text,
+        'model_distribution': classification_results
+    }
+    return jsonify(result_data)
 
 
 @app.route('/get_questions', methods=['GET'])
