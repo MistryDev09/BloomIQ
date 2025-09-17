@@ -1,18 +1,18 @@
 import json
-
 import requests
 from transformers import pipeline
 
-bloom_model = pipeline("text-classification", model="uw-vta/bloominzer-0.1", top_k=None)
-
 
 class ModelManager:
+    model = None
 
     def __init__(self):
-        self.model = bloom_model
+        # Only load the model once for the entire class
+        if ModelManager.model is None:
+            print("Loading model...")
+            ModelManager.model = pipeline("text-classification", model="uw-vta/bloominzer-0.1", top_k=None)
 
     def compute_question(self, question):
-        model_results = self.model(question)
+        model_results = ModelManager.model(question)
         sorted_results = sorted(model_results[0], key=lambda x: x['score'], reverse=True)
         return sorted_results
-

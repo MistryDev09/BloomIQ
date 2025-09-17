@@ -34,7 +34,7 @@ def analyze_single_question():
         'text': question_text,
         'question_distribution': classification_results
     }
-    return jsonify(result_data)
+    return jsonify(result_data), 200
 
 @app.route('/session_previews', methods=['GET'])
 def session_previews():
@@ -47,11 +47,12 @@ def session_previews():
 
 @app.route('/upload_questions', methods=['POST'])
 def upload_questions():
-    """" need to add a json request of a document name and a list of questions"""
     data = request.get_json()
     all_new_questions = data['questions']
     document_name = data['document_name']
     document_id = db.create_bloom_document(document_name, all_new_questions)
+    # Recalculate average confidence for the new document
+    db.recalculate_average_confidence(document_id)
 
     return jsonify({'status': 'success', 'document_id': str(document_id)}), 200
 
@@ -69,10 +70,32 @@ def update_single_question():
     new_label = data['new_label']
 
     updated_question = db.update_question(document_id, question_id, new_label)
+    # Recalculate average confidence for the document after updating the question
+    db.recalculate_average_confidence(document_id)
+
     if not updated_question:
         return jsonify({'status': 'error', 'message': 'Question not found'}), 404
 
     return jsonify({'status': 'success', 'updated_question': updated_question}), 200
+
+@app.route('/delete_document', methods=['DELETE'])
+def delete_document():
+    """
+    Delete a document by its ID.
+    Expects JSON with 'document_id'.
+    :return:
+    """
+    data = request.get_json()
+    document_id = data['document_id']
+
+    deletion_result = db.delete_bloom_document(document_id)
+
+    if not deletion_result:
+        return jsonify({'status': 'error', 'message': 'Document not found'}), 404
+
+    return jsonify({'status': 'success', 'message': 'Document deleted'}), 200
+
+
 
 if __name__ == '__main__':
     app.run(debug=True)
