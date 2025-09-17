@@ -1,10 +1,10 @@
 export const Mock_Bloom = [
 
-	{label: "Remember", conf: 40},
-	{label: "Understand", conf: 30},
-	{label: "Apply", conf: 20},
-	{label: "Analyse", conf: 10},
-	{label: "Evaluate", conf: 0},
-	{label: "Create", conf: 0}, 
+	{label: "Remember", confidence_score: 0, confidence_percentage: "0%"},
+	{label: "Understand", confidence_score: 0, confidence_percentage: "0%"},
+	{label: "Apply", confidence_score: 0, confidence_percentage: "0%"},
+	{label: "Analyse", confidence_score: 0, confidence_percentage: "0%"},
+	{label: "Evaluate", confidence_score: 0, confidence_percentage: "0%"},
+	{label: "Create", confidence_score: 0, confidence_percentage: "0%"}, 
 
 ];
