@@ -21,57 +21,58 @@ db = dbCommunicator()
 '''MODEL LOADING'''
 model = text_Manager()
 
-@app.route('/add_question', methods=['POST'])
-def add_question():
-    """
-    add a single question to the mongo database
-    :return:
-    """
-    data = request.get_json()
-    question_text = data.get('q_text') # the question text
-
-    if not question_text:
-        return jsonify({'error': 'question is required'}), 400
-
-    model_results = model.compute_question(question_text)  # Classify the question using the Bloom model
-
-    result_data = {
-        'q_text': question_text,
-        'model_distribution': model_results
-    }
-    insert_result = questions.insert_one(result_data)  # Insert the question into the database
-    return jsonify({'message': 'question added', 'id': str(insert_result.inserted_id)}), 201
-
 @app.route('/analyze_single_question', methods=['GET'])
 def analyze_single_question():
     """
     Analyze a single question passed as a query parameter.
     :return:
     """
-    question_text = request.args.get('q_text')
-    classification_results = model.analyze_single_question(question_text)
+    data = request.get_json()
+    question_text = data['q_text']
+    classification_results = model.generate_classifications(question_text)
     result_data = {
         'text': question_text,
-        'model_distribution': classification_results
+        'question_distribution': classification_results
     }
     return jsonify(result_data)
 
-
-@app.route('/get_questions', methods=['GET'])
-def get_question():
+@app.route('/session_previews', methods=['GET'])
+def session_previews():
     """
-    Get all questions from the database.
+    Get previews of all sessions from the database. in order of most recent first
     :return:
     """
-    all_questions = list(questions.find())  # Fetch all questions from the database
-    for todo in all_questions:
-        todo['_id'] = str(todo['_id'])  # Convert MongoDB ObjectId to string
-    return jsonify(all_questions)  # Return questions in JSON format
+    all_sessions = db.list_bloom_documents()
+    return jsonify(all_sessions)
 
-#TO::DO
-''' Implement multi_question endpoint'''
-'''add the proper flags when storing the question in the database given the sensitivity'''
+@app.route('/upload_questions', methods=['POST'])
+def upload_questions():
+    """" need to add a json request of a document name and a list of questions"""
+    data = request.get_json()
+    all_new_questions = data['questions']
+    document_name = data['document_name']
+    document_id = db.create_bloom_document(document_name, all_new_questions)
 
+    return jsonify({'status': 'success', 'document_id': str(document_id)}), 200
+
+
+@app.route('/update_single_question', methods=['POST'])
+def update_single_question():
+    """
+    Update a single question's text and re-analyze it.
+    Expects JSON with 'document_id', 'question_id', and 'new_label'.
+    :return:
+    """
+    data = request.get_json()
+    document_id = data['document_id']
+    question_id = data['question_id']
+    new_label = data['new_label']
+
+    updated_question = db.update_question(document_id, question_id, new_label)
+    if not updated_question:
+        return jsonify({'status': 'error', 'message': 'Question not found'}), 404
+
+    return jsonify({'status': 'success', 'updated_question': updated_question}), 200
 
 if __name__ == '__main__':
     app.run(debug=True)

@@ -53,7 +53,6 @@ class dbCommunicator:
         Args:
             document_name (str): Name for the document
             question_texts (List[str]): List of question texts
-            document_id (str): Optional custom document ID
             collection_name (str): Collection to store the document
 
         Returns:
@@ -70,15 +69,25 @@ class dbCommunicator:
             for text in question_texts:
 
                 clean_text, mark = text_Manager.extract_mark_from_text(text)
+                sorted_classifications = text_manager.generate_classifications(clean_text)
+                # Default label is the one with highest confidence
+                default_label = sorted_classifications[0]['label']
+
+                default_sensitivity = 0.9
+                if float(sorted_classifications[0]['score']) >= default_sensitivity:
+                    flag = 0 #confident
+                else:
+                    flag = 1 #not confident
+
 
                 one_question = {
                     "_id": self.generate_question_id(),
                     "text": text,
                     "clean_text": clean_text,
                     "mark": mark,
-                    "flag": 0, # -1 = unclassified, 0 = classified, 1 = reviewed
-                    "label": None,  # To be populated by classification service
-                    "classifications": []  # To be populated by classification service
+                    "flag": flag, # -1 = unclassified, 0 = classified, 1 = reviewed
+                    "label": default_label,  # To be populated by classification service
+                    "classifications": sorted_classifications  # To be populated by classification service
                 }
                 questions.append(one_question)
 
@@ -88,8 +97,9 @@ class dbCommunicator:
                 "documentId": document_id,
                 "documentName": document_name,
                 "numQuestions": len(questions),
-                "averageConfidence": 0.0,
+                "avgConf": 0.0,
                 "questions": questions,
+                "sensitivity": default_sensitivity,
                 "created_at": datetime.now(),
                 "updated_at": datetime.now()
             }
@@ -102,60 +112,11 @@ class dbCommunicator:
             print(f"Error creating Bloom document: {e}")
             raise
 
-    def update_question_classifications(self,
-                                        document_id: str,
-                                        question_id: str,
-                                        list_of_classifications: List[Dict[Any, Any]],
-                                        collection_name: str = "bloom_classifications") -> bool:
-        """
-        Update the classifications for a specific question.
 
-        Args:
-            document_id (str): Document ID
-            question_id (str): Question ID within the document
-            list_of_classifications (List[Dict]): List of classification results
-            collection_name (str): Collection name
-
-        Returns:
-            bool: True if successful, False otherwise
-
-        """
-        try:
-            collection = self.db[collection_name]
-
-            sorted_results = sorted(list_of_classifications[0], key=lambda x: x['score'], reverse=True)
-            new_label = sorted_results[0]['label']
-
-            # Update the specific question's classifications
-            result = collection.update_one(
-                {
-                    "_id": document_id,
-                    "questions._id": question_id
-                },
-                {
-                    "$set": {
-                        "questions.$.label": new_label,
-                        "questions.$.classifications": sorted_results,
-                        "updated_at": datetime.now()
-                    }
-                }
-            )
-
-            if result.modified_count > 0:
-                # Recalculate average confidence
-                self._recalculate_average_confidence(document_id, collection_name)
-                return True
-
-            return False
-
-        except Exception as e:
-            print(f"Error updating question classifications: {e}")
-            return False
-
-    def update_question_text(self,
+    def update_question(self,
                              document_id: str,
                              question_id: str,
-                             new_text: str,
+                             new_label: str,
                              collection_name: str = "bloom_classifications") -> bool:
         """
         Update the text of a specific question.
@@ -172,9 +133,6 @@ class dbCommunicator:
         try:
             collection = self.db[collection_name]
 
-            # Extract mark and clean text
-            clean_text, mark = text_manager.extract_mark_from_text(new_text)
-
             # Update the specific question
             result = collection.update_one(
                 {
@@ -183,9 +141,8 @@ class dbCommunicator:
                 },
                 {
                     "$set": {
-                        "questions.$.text": new_text,
-                        "questions.$.clean_text": clean_text,
-                        "questions.$.mark": mark,
+                        "questions.$.label": new_label,
+                        "questions.$.flag": 1,  # edited
                         "updated_at": datetime.utcnow()
                     }
                 }
@@ -200,7 +157,6 @@ class dbCommunicator:
     def add_question_to_document(self,
                                  document_id: str,
                                  question_text: str,
-                                 list_of_classifications: List[Dict[Any, Any]] = None,
                                  collection_name: str = "bloom_classifications") -> Optional[str]:
         """
         Add a new question to an existing document.
@@ -221,8 +177,8 @@ class dbCommunicator:
             # Create new question
             clean_text, mark = text_manager.extract_mark_from_text(question_text)
             question_id = self.generate_question_id()
-            sorted_results = sorted(list_of_classifications[0], key=lambda x: x['score'], reverse=True)
-            new_label = sorted_results[0]['label']
+            sorted_list_of_classifications = text_manager.generate_classifications(clean_text)
+            new_label = sorted_list_of_classifications[0]['label']
 
             new_question = {
                 "_id": question_id,
@@ -231,7 +187,7 @@ class dbCommunicator:
                 "mark": mark,
                 "flag": -1,  # -1 = unclassified, 0 = classified, 1 = reviewed
                 "label": new_label,  # To be populated by classification service
-                "classifications": list_of_classifications  # To be populated by classification service
+                "classifications": sorted_list_of_classifications  # To be populated by classification service
             }
 
             # Add question to document and increment numQuestions
@@ -253,7 +209,7 @@ class dbCommunicator:
             return None
 
 
-    def recalculate_average_confidence(self, document_id: str, collection_name: str):
+    def recalculate_average_confidence(self, document_id: str, collection_name: str = "bloom_classifications"):
         """Recalculate and update the average confidence for a document."""
         try:
             collection = self.db[collection_name]
@@ -266,11 +222,14 @@ class dbCommunicator:
             classified_questions = 0
 
             for question in document["questions"]:
-                classifications = question.get("classifications", [])
+                classifications = question.get("classifications")
+                label = question.get("label")
                 if classifications:
                     # Get the highest confidence score (first classification)
-                    max_confidence = max(cls.get("confidence_score", 0) for cls in classifications)
-                    total_confidence += max_confidence
+                    for classification in classifications:
+                        if classification['label'] == label:
+                            total_confidence += classification['score']
+                            break
                     classified_questions += 1
 
             # Calculate average
@@ -279,7 +238,7 @@ class dbCommunicator:
             # Update document
             collection.update_one(
                 {"_id": document_id},
-                {"$set": {"averageConfidence": round(avg_confidence, 6)}}
+                {"$set": {"avgConf": round(avg_confidence, 6)}}
             )
 
         except Exception as e:
@@ -305,58 +264,16 @@ class dbCommunicator:
             print(f"Error retrieving Bloom document: {e}")
             return None
 
-    def get_question_by_id(self, document_id: str, question_id: str, collection_name: str = "bloom_classifications") -> \
-    Optional[Dict[str, Any]]:
-        """
-        Get a specific question from a document by question ID.
-
-        Args:
-            document_id (str): Document ID
-            question_id (str): Question ID
-            collection_name (str): Collection name
-
-        Returns:
-            Optional[Dict[str, Any]]: Question data or None if not found
-        """
+    def list_bloom_documents(self, collection_name="bloom_classifications"):
         try:
-            collection = self.db[collection_name]
-            document = collection.find_one(
-                {"_id": document_id},
-                {"questions": {"$elemMatch": {"_id": question_id}}}
+            col = self.db[collection_name]
+            return list(
+                col.find(
+                    {},
+                    {"documentId": 1, "documentName": 1, "numQuestions": 1, "avgConf": 1, "created_at": 1,
+                     "updated_at": 1}
+                ).sort([("updated_at", -1), ("created_at", -1)])
             )
-
-            if document and document.get("questions"):
-                return document["questions"][0]
-            return None
-
-        except Exception as e:
-            print(f"Error retrieving question by ID: {e}")
-            return None
-
-    def list_bloom_documents(self, collection_name: str = "bloom_classifications") -> List[Dict[str, Any]]:
-        """
-        List all Bloom classification documents with basic info.
-
-        Args:
-            collection_name (str): Collection name
-
-        Returns:
-            List[Dict[str, Any]]: List of document summaries
-        """
-        try:
-            collection = self.db[collection_name]
-            documents = collection.find(
-                {},
-                {
-                    "documentId": 1,
-                    "documentName": 1,
-                    "numQuestions": 1,
-                    "avgConf": 1,
-                    "created_at": 1,
-                    "updated_at": 1
-                }
-            )
-            return list(documents)
         except Exception as e:
             print(f"Error listing Bloom documents: {e}")
             return []
@@ -386,16 +303,18 @@ class dbCommunicator:
             self.client.close()
             print("MongoDB connection closed")
 
-
+'''
 # Example usage
 if __name__ == "__main__":
     try:
+    
+        
         # Initialize the database communicator
         db = dbCommunicator()
 
         # Example question texts with various mark formats
         question_texts = [
-            "Build a Flask API that classifies Bloom levels for each question.  [7]",
+            "Build a Flask API that classifies Bloom levels for each question.  [6]",
             "Critique the system architecture for scalability and fault tolerance. [3]",
             "Just a plain sentence with no explicit mark."
         ]
@@ -409,7 +328,7 @@ if __name__ == "__main__":
 
         # Create a new Bloom classification document
         doc_id = db.create_bloom_document(
-            document_name="Test Document 2",
+            document_name="Test Document 4",
             question_texts=q
         )
         print(f"Created document with ID: {doc_id}")
@@ -428,24 +347,13 @@ if __name__ == "__main__":
             print(f"  Clean Text: {question['clean_text']}")
             print(f"  Mark: {question['mark']}")
 
-        # Example: Update classifications for the first question
-        first_question_id = document['questions'][0]['_id']
-        sample_classifications = [
-            {"label": "Apply", "confidence_score": 0.82, "confidence_percentage": "82.00%"},
-            {"label": "Analyze", "confidence_score": 0.12, "confidence_percentage": "12.00%"},
-            {"label": "Understand", "confidence_score": 0.06, "confidence_percentage": "6.00%"}
-        ]
-
-        success = db.update_question_classifications(doc_id, first_question_id, sample_classifications)
-        print(f"Updated classifications: {success}")
-
-        # Example: Update question text
-        success = db.update_question_text(doc_id, first_question_id, "Mark: 85 | Updated question text here.")
-        print(f"Updated question text: {success}")
 
         # Example: Add a new question
-        new_question_id = db.add_question_to_document(doc_id, "New question with Mark: 90")
+        new_question_id = db.add_question_to_document(doc_id, "New question with [9]")
         print(f"Added new question with ID: {new_question_id}")
+
+        # Example: Recalculate average confidence
+        db.recalculate_average_confidence(doc_id)
 
         # List all documents
         documents = db.list_bloom_documents()
@@ -459,4 +367,4 @@ if __name__ == "__main__":
         print(f"Could not connect to MongoDB: {e}")
         print("Make sure MongoDB is installed and running locally on port 27017")
     except Exception as e:
-        print(f"An error occurred: {e}")
+        print(f"An error occurred: {e}")'''

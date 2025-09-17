@@ -10,7 +10,8 @@ class text_Manager:
     def __init__(self):
         pass
 
-    def extract_mark_from_text(text):
+    @staticmethod #prevents passing two arguments
+    def extract_mark_from_text(text: str):
         """
         Extract mark from text and return clean text and mark value.
         Supports formats like: "Mark: 78 |", "[MARK=72]", "(Mark: 65)"
@@ -32,7 +33,7 @@ class text_Manager:
         else:
             return text.strip(), None
 
-
+    @staticmethod
     def generate_classifications(clean_text: str):
         """
         Generate classifications for the given clean text using ModelManager.
@@ -44,5 +45,6 @@ class text_Manager:
             list[dict]: List of classification results
         """
         classifications = model.compute_question(clean_text)
+
         return classifications
 
