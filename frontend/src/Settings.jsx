@@ -2,7 +2,7 @@ import {useState} from 'react'
 
 import { Mock_Presets } from './mock_data/mock_presets';
 
-function Settings() {
+export function Settings() {
 
   const [presets, setPresets] = useState(Mock_Presets);
 
@@ -51,7 +51,7 @@ function Settings() {
 
 }
 
-function Table({presets, setPresets}) { //TO-DO: validation that each colunm adds up to 100
+export function Table({presets, setPresets}) { //TO-DO: validation that each colunm adds up to 100
 
   const levels = ["Remember", "Understand", "Apply", "Analyse", "Evaluate", "Create"]
 

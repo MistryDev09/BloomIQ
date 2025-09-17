@@ -13,10 +13,10 @@ describe("BloomLevels component", () => {
 		{label: "Understand", confidence_score: 0, confidence_percentage: "0%"},
 	];
 
-	test('render empty levels array', () => { // test: ensure no level or loading appears
+	test('render empty levels array', () => { // test: ensure no level or loading appears THIS ONE FAILS RN
 		render( <BloomLevels level={[]} ></BloomLevels>)
 
-		expect(screen.queryByText("Remember")).toBeNull();
+		expect(screen.queryByText("Remember")).toBeNull(); 
 	})
 
 	test('render BloomLevels component', () => { // test: Bloom level label appears
@@ -27,8 +27,6 @@ describe("BloomLevels component", () => {
 	
 	test('render typed content', () => { // test: content shows up when typing and buttons deactivate
 
-		const setText = vi.fn()
-		const setIsTyping = vi.fn()
 		const setIsBloomed = vi.fn()
 		const setLevels = vi.fn()
 
