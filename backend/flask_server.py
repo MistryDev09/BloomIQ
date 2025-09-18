@@ -1,13 +1,8 @@
 import json
 from flask import Flask, request, jsonify
-from pymongo import MongoClient
-import torch
-from transformers import pipeline
-import os
 from DBcomunicator import dbCommunicator
 from text_Manager import text_Manager
-
-from backend.Model_Manager import ModelManager
+from Stats_Manager import StatsManager
 
 """ STARTING MONGO SERVER
 brew services start mongodb/brew/mongodb-community
@@ -20,6 +15,9 @@ db = dbCommunicator()
 
 '''MODEL LOADING'''
 model = text_Manager()
+
+'''STATS MANAGER'''
+stats = StatsManager()
 
 @app.route('/analyze_single_question', methods=['GET'])
 def analyze_single_question():
@@ -96,6 +94,28 @@ def delete_document():
     return jsonify({'status': 'success', 'message': 'Document deleted'}), 200
 
 
+@app.route('/get_pie_chart', methods=['GET'])
+def get_pie_chart():
+    """
+    Get pie chart data for a specific document.
+    Expects 'document_id' as a query parameter.
+    :return:
+    """
+    document_id = request.args.get('document_id')
+    document = db.get_bloom_document(document_id)
+
+    if not document:
+        return jsonify({'status': 'error', 'message': 'Document not found'}), 404
+
+    questions = document.get('questions', [])
+
+    pie_data, total_marks = stats.get_pie_chart_data(questions)
+
+    return jsonify(
+        {'document_id': document_id,
+         'pie_data': pie_data,
+         'total_marks': total_marks,
+        'categories_count' : len(pie_data)}), 200
 
 if __name__ == '__main__':
     app.run(debug=True)

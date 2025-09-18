@@ -1,10 +1,9 @@
 import json
 
 from pymongo import MongoClient
-from pymongo.errors import ConnectionFailure, OperationFailure
-from typing import Dict, Any, Optional, List, Union
+from pymongo.errors import ConnectionFailure
+from typing import Dict, Any, Optional, List
 import uuid
-import re
 from bson import ObjectId
 from datetime import datetime
 
