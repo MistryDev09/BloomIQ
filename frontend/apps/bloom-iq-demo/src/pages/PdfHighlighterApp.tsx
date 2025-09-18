@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import myfile from "../assets/pdf/Exam.pdf";
 import "../styles/App.css";
+import "react-pdf-highlighter/dist/style.css";
 
 import {
   AreaHighlight,
@@ -61,23 +62,6 @@ export function PdfHighlighterApp() {
     hideTipAndSelection: () => void;
   } | null>(null);
 
-  // Fix PDF.js container positioning after component mounts
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      // Find the specific container that PDF.js creates and ensure it's absolutely positioned
-      const pdfContainers = document.querySelectorAll('.PdfHighlighter > div');
-      pdfContainers.forEach((container) => {
-        if (container instanceof HTMLElement) {
-          const style = getComputedStyle(container);
-          if (style.position !== 'absolute') {
-            container.style.position = 'absolute';
-          }
-        }
-      });
-    }, 100);
-
-    return () => clearTimeout(timer);
-  }, [url]); // Re-run when URL changes
 
 
   const resetHighlights = () => {
