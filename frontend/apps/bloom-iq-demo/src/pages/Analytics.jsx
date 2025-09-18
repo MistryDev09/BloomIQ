@@ -64,10 +64,27 @@ export function Analytics() {
 
             setPieData(pie);
             setStatistics({ ...stats, sessionData });
+            setMostRecentSession(sessionData);
         } catch (err) {
             setError('Failed to fetch analytics data');
             console.error('Error fetching analytics:', err);
         } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleLoadSession = async (sessionId) => {
+        if (!sessionId.trim()) return;
+
+        setLoading(true);
+        setError('');
+
+        try {
+            await fetchAnalyticsData(sessionId.trim());
+            setSessionIdInput('');
+        } catch (err) {
+            setError(`Failed to load session ${sessionId}`);
+            console.error('Error loading session:', err);
             setLoading(false);
         }
     };
@@ -203,11 +220,11 @@ export function Analytics() {
 
     // Handle category change for a specific question
     const handleCategoryChange = async (textIndex, newCategory) => {
-        if (!mostRecentSession) return;
-        
+        if (!mostRecentSession?.session_id) return;
+
         // Add this question to the updating set
         setUpdatingQuestions(prev => new Set(prev).add(textIndex));
-        
+
         try {
             const response = await fetch(
                 `http://localhost:5001/api/session/${mostRecentSession.session_id}/question/${textIndex}/category`,
@@ -245,7 +262,53 @@ export function Analytics() {
         <div className="min-h-screen bg-gray-50 p-8">
             <div className="max-w-7xl mx-auto">
                 <h1 className="text-3xl font-bold text-gray-900 mb-8">Analytics Dashboard</h1>
-                
+
+                {/* Session ID Input Section */}
+                <div className="bg-white rounded-lg shadow p-6 mb-8">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Load Specific Session</h3>
+                    <div className="flex space-x-4 items-end">
+                        <div className="flex-1">
+                            <label htmlFor="sessionId" className="block text-sm font-medium text-gray-700 mb-2">
+                                Session ID
+                            </label>
+                            <input
+                                type="text"
+                                id="sessionId"
+                                value={sessionIdInput}
+                                onChange={(e) => setSessionIdInput(e.target.value)}
+                                placeholder="Enter session ID..."
+                                className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            />
+                        </div>
+                        <button
+                            onClick={() => handleLoadSession(sessionIdInput)}
+                            disabled={!sessionIdInput.trim() || loading}
+                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                        >
+                            Load Session
+                        </button>
+                        <button
+                            onClick={fetchMostRecentSession}
+                            disabled={loading}
+                            className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                        >
+                            Load Recent
+                        </button>
+                    </div>
+                    {mostRecentSession && (
+                        <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                            <p className="text-sm text-blue-800">
+                                <span className="font-medium">Current Session:</span> {mostRecentSession.session_id}
+                                {mostRecentSession.created_at && (
+                                    <span className="ml-2 text-blue-600">
+                                        ({new Date(mostRecentSession.created_at).toLocaleDateString()})
+                                    </span>
+                                )}
+                            </p>
+                        </div>
+                    )}
+                </div>
+
                 {error && (
                     <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
                         {error}

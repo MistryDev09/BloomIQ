@@ -7,6 +7,12 @@ body {
   color: #fff;
 }
 
+/* Only target the specific PDF.js container that needs absolute positioning */
+.PdfHighlighter > div[class*="container"] {
+  position: absolute !important;
+}
+
+
 .sidebar {
   overflow: auto;
   color: rgb(119, 119, 119);

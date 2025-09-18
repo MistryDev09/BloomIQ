@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import myfile from "./exam.pdf";
-import "./style/App.css";
+import { useLocation } from "react-router-dom";
+import myfile from "../assets/pdf/Exam.pdf";
+import "../styles/App.css";
 
 import {
   AreaHighlight,
@@ -8,16 +9,15 @@ import {
   PdfHighlighter,
   PdfLoader,
   Popup,
-} from "./react-pdf-highlighter";
+} from "react-pdf-highlighter";
 import type {
   Content,
   IHighlight,
   NewHighlight,
   ScaledPosition,
-} from "./react-pdf-highlighter";
+} from "react-pdf-highlighter";
 
-import { Sidebar } from "./Sidebar";
-import { Spinner } from "./Spinner";
+import { Sidebar, Spinner } from "../components";
 
 
 
@@ -44,8 +44,12 @@ const HighlightPopup = ({
 let PRIMARY_PDF_URL = myfile;
 
 export function PdfHighlighterApp() {
+  const location = useLocation();
   const searchParams = new URLSearchParams(document.location.search);
-  const initialUrl = searchParams.get("url") || PRIMARY_PDF_URL;
+
+  // Check if PDF data was passed via navigation state from Home.jsx
+  const pdfFromState = location.state?.pdfURL;
+  const initialUrl = pdfFromState || searchParams.get("url") || PRIMARY_PDF_URL;
 
   const [url, setUrl] = useState(initialUrl);
   const [highlights, setHighlights] = useState<Array<IHighlight>>([]);
@@ -56,6 +60,25 @@ export function PdfHighlighterApp() {
     content: Content;
     hideTipAndSelection: () => void;
   } | null>(null);
+
+  // Fix PDF.js container positioning after component mounts
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      // Find the specific container that PDF.js creates and ensure it's absolutely positioned
+      const pdfContainers = document.querySelectorAll('.PdfHighlighter > div');
+      pdfContainers.forEach((container) => {
+        if (container instanceof HTMLElement) {
+          const style = getComputedStyle(container);
+          if (style.position !== 'absolute') {
+            container.style.position = 'absolute';
+          }
+        }
+      });
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [url]); // Re-run when URL changes
+
 
   const resetHighlights = () => {
     setHighlights([]);

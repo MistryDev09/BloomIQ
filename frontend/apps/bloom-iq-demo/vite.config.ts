@@ -10,8 +10,17 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 3003,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5001',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/api/, '/api')
+      }
+    }
   },
   define: {
     APP_VERSION: JSON.stringify(process.env.npm_package_version),
   },
+  assetsInclude: ["**/*.PNG", "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.svg"],
 });

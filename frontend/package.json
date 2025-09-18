@@ -1,0 +1,24 @@
+{
+  "name": "frontend-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend workspace containing react-pdf-highlighter library and BloomIQ application",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run dev -w bloom-iq-demo",
+    "dev:library": "npm run dev -w react-pdf-highlighter",
+    "build": "npm run build -w react-pdf-highlighter && npm run build -w bloom-iq-demo",
+    "build:library": "npm run build -w react-pdf-highlighter",
+    "build:app": "npm run build -w bloom-iq-demo",
+    "test": "npm run test -w react-pdf-highlighter",
+    "lint": "npm run lint --workspaces",
+    "format": "npm run format --workspaces"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "1.9.0"
+  }
+}

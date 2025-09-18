@@ -1,9 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
-import { Home } from './Home';
-import {PdfHighlighterApp} from './PdfHighlighterApp';
-import { Analytics } from './Analytics';
-import './style/home.css';
+import { Home, Analytics, PdfHighlighterApp } from './pages';
+import './styles/pages/home.css';
 
 
 export function App(): JSX.Element {
