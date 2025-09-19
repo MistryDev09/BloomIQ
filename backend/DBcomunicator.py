@@ -8,7 +8,7 @@ from bson import ObjectId
 from datetime import datetime
 
 '''Text Manager'''
-from backend.text_Manager import text_Manager
+from text_Manager import text_Manager
 text_manager = text_Manager()
 
 
@@ -93,7 +93,7 @@ class dbCommunicator:
             # Create the document structure
             document = {
                 "_id": document_id,
-                "documentId": document_id,
+                "document_id": document_id,
                 "documentName": document_name,
                 "numQuestions": len(questions),
                 "avgConf": 0.0,
@@ -207,6 +207,50 @@ class dbCommunicator:
             print(f"Error adding question to document: {e}")
             return None
 
+    def get_questions_from_document(self, document_id: str, collection_name: str = "bloom_classifications") -> Optional[
+        List[Dict[str, Any]]]:
+        """
+        Retrieve all questions from a document by its ID.
+
+        Args:
+            document_id (str): Document ID
+            collection_name (str): Collection name
+
+        Returns:
+            Optional[List[Dict[str, Any]]]: List of questions if successful, None if document not found
+        """
+        try:
+            collection = self.db[collection_name]
+
+            # Debug: Check what documents exist
+            print(f"Looking for document with ID: {document_id}")
+
+            # Try to find the document with either _id or document_id field
+            document = collection.find_one({"_id": document_id})
+            if not document:
+                document = collection.find_one({"document_id": document_id})
+
+            # Debug: Print what we found
+            if document:
+                print(f"Found document: {document.get('documentName', 'Unknown')}")
+                print(f"Number of questions in document: {len(document.get('questions', []))}")
+            else:
+                print(f"No document found with ID: {document_id}")
+                # Debug: Show available documents
+                available_docs = list(collection.find({}, {"_id": 1, "document_id": 1, "documentName": 1}))
+                print(f"Available documents: {available_docs}")
+                return None
+
+            if "questions" in document and document["questions"]:
+                return document["questions"]
+            else:
+                print(f"Document found but has no questions")
+                return []
+
+        except Exception as e:
+            print(f"Error retrieving questions from document: {e}")
+            return None
+
 
     def recalculate_average_confidence(self, document_id: str, collection_name: str = "bloom_classifications"):
         """Recalculate and update the average confidence for a document."""
@@ -243,25 +287,17 @@ class dbCommunicator:
         except Exception as e:
             print(f"Error recalculating average confidence: {e}")
 
+    """Retrieve a Bloom document by its ID."""
     def get_bloom_document(self, document_id: str, collection_name: str = "bloom_classifications") -> Optional[
-        Dict[str, Any]]:
-        """
-        Retrieve a Bloom classification document by ID.
-
-        Args:
-            document_id (str): Document ID
-            collection_name (str): Collection name
-
-        Returns:
-            Optional[Dict[str, Any]]: Document data or None if not found
-        """
+            Dict[str, Any]]:
         try:
-            collection = self.db[collection_name]
-            document = collection.find_one({"_id": document_id})
+            col = self.db[collection_name]
+            document = col.find({"_id": document_id})
             return document
         except Exception as e:
             print(f"Error retrieving Bloom document: {e}")
             return None
+
 
     def list_bloom_documents(self, collection_name="bloom_classifications"):
         try:
@@ -269,7 +305,7 @@ class dbCommunicator:
             return list(
                 col.find(
                     {},
-                    {"documentId": 1, "documentName": 1, "numQuestions": 1, "avgConf": 1, "created_at": 1,
+                    {"document_id": 1, "documentName": 1, "numQuestions": 1, "avgConf": 1, "created_at": 1,
                      "updated_at": 1}
                 ).sort([("updated_at", -1), ("created_at", -1)])
             )

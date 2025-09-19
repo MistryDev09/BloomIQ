@@ -4,6 +4,11 @@ from DBcomunicator import dbCommunicator
 from text_Manager import text_Manager
 from Stats_Manager import StatsManager
 
+from pymongo import MongoClient
+import torch
+from transformers import pipeline
+import os
+
 """ STARTING MONGO SERVER
 brew services start mongodb/brew/mongodb-community
 """
@@ -101,13 +106,9 @@ def get_pie_chart():
     Expects 'document_id' as a query parameter.
     :return:
     """
-    document_id = request.args.get('document_id')
-    document = db.get_bloom_document(document_id)
-
-    if not document:
-        return jsonify({'status': 'error', 'message': 'Document not found'}), 404
-
-    questions = document.get('questions', [])
+    document = request.get_json()
+    document_id = document['document_id']
+    questions = db.get_questions_from_document(document_id)
 
     pie_data, total_marks = stats.get_pie_chart_data(questions)
 
@@ -116,6 +117,24 @@ def get_pie_chart():
          'pie_data': pie_data,
          'total_marks': total_marks,
         'categories_count' : len(pie_data)}), 200
+
+@app.route('/get_statistics', methods=['GET'])
+def get_statistics():
+    """
+    Get detailed statistics for a specific document.
+    Expects 'document_id' as a query parameter.
+    :return:
+    """
+    document = request.get_json()
+    document_id = document['document_id']
+    questions = db.get_questions_from_document(document_id)
+
+    if not document:
+        return jsonify({'status': 'error', 'message': 'Document not found'}), 404
+
+    statistics = stats.get_statistics(questions, document_id)
+
+    return jsonify(statistics), 200
 
 if __name__ == '__main__':
     app.run(debug=True)

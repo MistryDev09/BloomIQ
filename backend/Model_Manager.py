@@ -1,6 +1,7 @@
 from transformers import pipeline
 
 
+
 class ModelManager:
     model = None
 
