@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import type { IHighlight } from "./react-pdf-highlighter";
-import { Link } from "react-router-dom";
+import { useState } from 'react';
+import type { IHighlight } from "react-pdf-highlighter";
+import { useNavigate } from "react-router-dom";
 
 interface Props {
   highlights: Array<IHighlight>;
@@ -8,22 +8,10 @@ interface Props {
   removeHighlight: (highlightId: string) => void; // New prop for removing individual highlights
 }
 
-interface AnalysisResult {
-  text: string;
-  clean_text: string;
-  mark: number | null;
-  classifications: Array<{
-    label: string;
-    confidence_score: number;
-    confidence_percentage: string;
-  }>;
-}
 
 const updateHash = (highlight: IHighlight) => {
   document.location.hash = `highlight-${highlight.id}`;
 };
-
-declare const APP_VERSION: string;
 
 export function Sidebar({
   highlights,
@@ -31,27 +19,19 @@ export function Sidebar({
   removeHighlight, // Accept the new prop
 }: Props) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const navigate = useNavigate();
 
-  const downloadAsJSON = (data: any, filename: string) => {
-    const jsonString = JSON.stringify(data, null, 2);
-    const blob = new Blob([jsonString], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
 
   const analyzeHighlights = async () => {
+  console.log('🔍 Starting analysis...', { highlightsCount: highlights.length });
+
   if (highlights.length === 0) {
     alert('No highlights to analyze!');
     return;
   }
 
   setIsAnalyzing(true);
+  console.log('✅ Set analyzing state to true');
 
   try {
     // Reverse highlights before extracting text
@@ -61,49 +41,77 @@ export function Sidebar({
       .map(highlight => highlight.content.text)
       .filter(text => text && text.trim().length > 0);
 
+    console.log('📝 Extracted highlight texts:', {
+      totalHighlights: highlights.length,
+      extractedTexts: highlightTexts.length,
+      texts: highlightTexts
+    });
+
     if (highlightTexts.length === 0) {
       alert('No text content found in highlights!');
+      console.log('❌ No text content found');
       return;
     }
 
-    const response = await fetch('http://localhost:5001/api/analyze', {
+    console.log('🚀 Making request to backend...');
+    const requestBody = {
+      document_name: `PDF Analysis ${new Date().toLocaleString()}`,
+      questions: highlightTexts
+    };
+    console.log('📤 Request body:', requestBody);
+
+    const response = await fetch('http://localhost:5001/upload_questions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ texts: highlightTexts }),
+      body: JSON.stringify(requestBody),
     });
 
+    console.log('📥 Response status:', response.status);
+    console.log('📥 Response ok:', response.ok);
+
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorText = await response.text();
+      console.log('❌ Response error:', errorText);
+      throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
     }
 
-    const results = await response.json();
+    const uploadResult = await response.json();
+    console.log('✅ Upload result:', uploadResult);
+    const documentId = uploadResult.document_id;
 
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const analysisReport = {
-      metadata: {
-        analysis_date: new Date().toISOString(),
-        total_highlights: highlights.length,
-        analyzed_highlights: results.length,
-        model_used: "uw-vta/bloominzer-0.1"
-      },
-      highlights: results.map((result: AnalysisResult, index: number) => ({
-        highlight_number: index + 1,
-        // also reverse lookup into original highlights
-        page_number: highlights[highlights.length - 1 - index]?.position?.pageNumber || 'N/A',
-        original_text: highlights[highlights.length - 1 - index]?.content?.text || result.text,
-        clean_text: result.clean_text,
-        mark: result.mark,
-        classifications: result.classifications
-      }))
-    };
+    if (!documentId) {
+      console.log('❌ No document ID in response');
+      throw new Error('Failed to create document');
+    }
 
-    downloadAsJSON(analysisReport, `bloomiq-analysis-${timestamp}.json`);
+    console.log('🔍 Fetching questions for document:', documentId);
+    // Now fetch the questions with their analysis from the document
+    const questionsResponse = await fetch(`http://localhost:5001/get_questions_from_document?document_id=${documentId}`);
+
+    console.log('📥 Questions response status:', questionsResponse.status);
+    if (!questionsResponse.ok) {
+      const errorText = await questionsResponse.text();
+      console.log('❌ Questions response error:', errorText);
+      throw new Error('Failed to fetch analyzed questions');
+    }
+
+    const questions = await questionsResponse.json();
+    console.log('✅ Questions fetched:', questions);
+
+    // Navigate to analytics page with the new document in same tab
+    navigate(`/Analytics?document=${documentId}`);
+
+    // Alternative: Open in new tab (uncomment if preferred)
+    // window.open(`/react-pdf-highlighter/Analytics?document=${documentId}`, '_blank');
 
   } catch (error) {
-    console.error('Analysis failed:', error);
+    console.error('❌ Analysis failed:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+    alert(`Analysis failed: ${errorMessage}`);
   } finally {
+    console.log('🔄 Resetting analyzing state');
     setIsAnalyzing(false);
   }
 };
@@ -116,12 +124,15 @@ export function Sidebar({
         </h2>
       </div>
       
-      {/* Analysis Button - Only addition */}
+      {/* Analysis Button */}
       {highlights.length > 0 && (
         <div style={{ padding: "1rem", borderBottom: "1px solid #ccc" }}>
           <button
             type="button"
-            onClick={analyzeHighlights}
+            onClick={() => {
+              console.log('🖱️ Button clicked!', { highlightsLength: highlights.length, isAnalyzing });
+              analyzeHighlights();
+            }}
             disabled={isAnalyzing}
             style={{
               width: "100%",
@@ -135,7 +146,7 @@ export function Sidebar({
               fontWeight: "bold"
             }}
           >
-            {isAnalyzing ? "Analyzing..." : "📥 Analyze & Download"}
+{isAnalyzing ? "Analyzing..." : "📊 Analyze Highlights"}
           </button>
         </div>
       )}
@@ -195,9 +206,6 @@ export function Sidebar({
         }}>
           <button type="button" onClick={resetHighlights}>
             Reset highlights
-          </button>
-          <button type="button"> 
-            <Link to="/Analytics" style={{ textDecoration: 'none', color: 'inherit' }}>Analyse</Link>
           </button>
         </div>
       ) : null}
