@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import myfile from "../assets/pdf/Exam.pdf";
 import "../styles/App.css";
 import "react-pdf-highlighter/dist/style.css";
+import { initAutoPastPaperHighlighter } from "../components/AutoPastPaperHighlighter";
 
 import {
   AreaHighlight,
@@ -34,7 +35,7 @@ const resetHash = () => {
 const HighlightPopup = ({
   comment,
 }: {
-  comment: { text: string;};
+  comment: { text: string; };
 }) =>
   comment.text ? (
     <div className="Highlight__popup">
@@ -54,7 +55,7 @@ export function PdfHighlighterApp() {
 
   const [url, setUrl] = useState(initialUrl);
   const [highlights, setHighlights] = useState<Array<IHighlight>>([]);
-  
+  const [pdfLoaded, setPdfLoaded] = useState(false); 
   // State to track pending selection
   const [pendingSelection, setPendingSelection] = useState<{
     position: ScaledPosition;
@@ -62,6 +63,7 @@ export function PdfHighlighterApp() {
     hideTipAndSelection: () => void;
   } | null>(null);
 
+  const viewerRootRef = useRef<HTMLDivElement | null>(null);
 
 
   const resetHighlights = () => {
@@ -125,6 +127,24 @@ export function PdfHighlighterApp() {
     };
   }, [pendingSelection]);
 
+  // Initialize auto-highlighter after PDF is loaded
+  useEffect(() => {
+    if (!viewerRootRef.current || !pdfLoaded) return;
+
+    console.log('[App] Initializing auto-highlighter after PDF load');
+
+    const dispose = initAutoPastPaperHighlighter({
+      root: viewerRootRef.current,
+      addHighlight,
+    });
+
+    return dispose;
+  }, [pdfLoaded]);
+
+  useEffect(() => {
+    console.log('Current highlights count:', highlights.length);
+  }, [highlights]);
+
   const getHighlightById = (id: string) => {
     return highlights.find((highlight) => highlight.id === id);
   };
@@ -163,14 +183,14 @@ export function PdfHighlighterApp() {
     );
   };
 
-  return (
+return (
     <div className="App" style={{ display: "flex", height: "100vh" }}>
       {/* Navigation bar */}
-      <div style={{ 
-        position: "absolute", 
-        top: 0, 
-        left: 0, 
-        zIndex: 1000, 
+      <div style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        zIndex: 1000,
         padding: "10px",
         backgroundColor: "rgba(255, 255, 255, 0.9)"
       }}>
@@ -187,79 +207,88 @@ export function PdfHighlighterApp() {
           width: "75vw",
           position: "relative",
         }}
+        ref={viewerRootRef}
       >
         <PdfLoader url={url} beforeLoad={<Spinner />}>
-          {(pdfDocument) => (
-            <PdfHighlighter
-              pdfDocument={pdfDocument}
-              enableAreaSelection={(event) => event.altKey}
-              onScrollChange={resetHash}
-              scrollRef={(scrollTo) => {
-                scrollViewerTo.current = scrollTo;
-                scrollToHighlightFromHash();
-              }}
-              onSelectionFinished={(
-                position,
-                content,
-                hideTipAndSelection,
-                transformSelection,
-              ) => {
-                console.log("Selection finished - waiting for mouse release");
-                setPendingSelection({
+          {(pdfDocument) => {
+            // Set pdfLoaded to true when PDF document is available
+            if (!pdfLoaded) {
+              setTimeout(() => setPdfLoaded(true), 100);
+            }
+
+            return (
+              <PdfHighlighter
+                pdfDocument={pdfDocument}
+                enableAreaSelection={(event) => event.altKey}
+                onScrollChange={resetHash}
+                scrollRef={(scrollTo) => {
+                  scrollViewerTo.current = scrollTo;
+                  scrollToHighlightFromHash();
+                }}
+                onSelectionFinished={(
                   position,
                   content,
-                  hideTipAndSelection
-                });
-                return null;
-              }}
-              highlightTransform={(
-                highlight,
-                index,
-                setTip,
-                hideTip,
-                viewportToScaled,
-                screenshot,
-                isScrolledTo,
-              ) => {
-                const isTextHighlight = !highlight.content?.image;
+                  hideTipAndSelection,
+                  transformSelection,
+                ) => {
+                  console.log("Selection finished - waiting for mouse release");
+                  setPendingSelection({
+                    position,
+                    content,
+                    hideTipAndSelection
+                  });
+                  return null;
+                }}
+                highlightTransform={(
+                  highlight,
+                  index,
+                  setTip,
+                  hideTip,
+                  viewportToScaled,
+                  screenshot,
+                  isScrolledTo,
+                ) => {
+                  const isTextHighlight = !highlight.content?.image;
 
-                const component = isTextHighlight ? (
-                  <Highlight
-                    isScrolledTo={isScrolledTo}
-                    position={highlight.position}
-                  />
-                ) : (
-                  <AreaHighlight
-                    isScrolledTo={isScrolledTo}
-                    highlight={highlight}
-                    onChange={(boundingRect) => {
-                      updateHighlight(
-                        highlight.id,
-                        { boundingRect: viewportToScaled(boundingRect) },
-                        { image: screenshot(boundingRect) },
-                      );
-                    }}
-                  />
-                );
+                  const component = isTextHighlight ? (
+                    <Highlight
+                      isScrolledTo={isScrolledTo}
+                      position={highlight.position}
+                    />
+                  ) : (
+                    <AreaHighlight
+                      isScrolledTo={isScrolledTo}
+                      highlight={highlight}
+                      onChange={(boundingRect) => {
+                        updateHighlight(
+                          highlight.id,
+                          { boundingRect: viewportToScaled(boundingRect) },
+                          { image: screenshot(boundingRect) },
+                        );
+                      }}
+                    />
+                  );
 
-                return (
-                  <Popup
-                    popupContent={<HighlightPopup {...highlight} />}
-                    onMouseOver={(popupContent) =>
-                      setTip(highlight, (highlight) => popupContent)
-                    }
-                    onMouseOut={hideTip}
-                    key={index}
-                  >
-                    {component}
-                  </Popup>
-                );
-              }}
-              highlights={highlights}
-            />
-          )}
+                  return (
+                    <Popup
+                      popupContent={<HighlightPopup {...highlight} />}
+                      onMouseOver={(popupContent) =>
+                        setTip(highlight, (highlight) => popupContent)
+                      }
+                      onMouseOut={hideTip}
+                      key={index}
+                    >
+                      {component}
+                    </Popup>
+                  );
+                }}
+                highlights={highlights}
+              />
+            );
+          }}
         </PdfLoader>
       </div>
     </div>
   );
 }
+

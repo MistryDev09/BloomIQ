@@ -75,11 +75,17 @@ function TextBox({ setIsBloomed, setLevels }) {
         } 
       })
     } else if (text.trim() && text !== "Type Question or Drop/Choose PDF") {
+      // Validate minimum question length
+      if (text.trim().length < 10) {
+        alert('Please enter a question with at least 10 characters for better analysis.')
+        return
+      }
+
       // Handle text analysis - trigger Bloom's taxonomy analysis
       setIsBloomed(true)
-      sendQuestion(text, setLevels)
+      sendQuestion(text.trim(), setLevels)
     } else {
-      alert('Please select a PDF file or enter some text')
+      alert('Please select a PDF file or enter a question to analyze')
     }
   }
 
@@ -214,35 +220,78 @@ function TextBox({ setIsBloomed, setLevels }) {
 }
 
 export function BloomLevels({ levels }) {
-  function BloomRect({ label, conf }) {
+  function BloomRect({ label, conf, confidence_score, isTop }) {
+    const getConfidenceColor = (score) => {
+      if (score >= 0.7) return 'border-l-blue-500 bg-blue-50'
+      if (score >= 0.5) return 'border-l-green-500 bg-green-50'
+      if (score >= 0.3) return 'border-l-yellow-500 bg-yellow-50'
+      return 'border-l-gray-400 bg-gray-50'
+    }
+
+    const getBarColor = (score) => {
+      if (score >= 0.7) return 'bg-blue-500'
+      if (score >= 0.5) return 'bg-green-500'
+      if (score >= 0.3) return 'bg-yellow-500'
+      return 'bg-gray-400'
+    }
+
     return (
-      <div className='flex flex-row w-full p-2 bg-white rounded'>
-        <div className='w-1/2 text-center font-medium'>{label}</div>
-        <div className='w-1/2 text-center'>{conf}%</div>
+      <div className={`w-full p-4 rounded-lg border-l-4 shadow-sm ${getConfidenceColor(confidence_score)} ${isTop ? 'ring-2 ring-blue-200' : ''}`}>
+        <div className="flex items-center justify-between">
+          <div className="flex-1">
+            <h4 className={`font-semibold text-lg ${isTop ? 'text-blue-700' : 'text-gray-700'}`}>
+              {label}
+            </h4>
+            {isTop && (
+              <p className="text-sm text-blue-600 mt-1">Most likely classification</p>
+            )}
+          </div>
+          <div className="text-right">
+            <div className={`text-xl font-bold ${isTop ? 'text-blue-700' : 'text-gray-700'}`}>
+              {conf}%
+            </div>
+          </div>
+        </div>
+        <div className="mt-3">
+          <div className="w-full bg-gray-200 rounded-full h-2">
+            <div
+              className={`h-2 rounded-full transition-all duration-500 ease-out ${getBarColor(confidence_score)}`}
+              style={{ width: `${conf}%` }}
+            ></div>
+          </div>
+        </div>
       </div>
     )
   }
 
-  return ( 
-    <div className='w-2/3 m-5 flex flex-col items-center bg-orange-200 rounded-lg'>
-      <div className="w-full p-4">
-        <h3 className="text-lg font-semibold mb-4 text-center">Bloom's Taxonomy Analysis</h3>
-        <ul className='w-full'>
+  return (
+    <div className='w-2/3 m-5 bg-white rounded-xl shadow-lg border border-gray-200'>
+      <div className="p-6">
+        <div className="text-center mb-6">
+          <h3 className="text-xl font-bold text-gray-800 mb-2">Bloom's Taxonomy Analysis</h3>
+          <p className="text-sm text-gray-500">
+            Classification results sorted by confidence level
+          </p>
+        </div>
+
+        <div className='space-y-3'>
           {levels.length === 0 ? (
-            <div className="text-center p-4">
-              <p>Loading analysis...</p>
+            <div className="text-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-3"></div>
+              <p className="text-gray-600">Analyzing question...</p>
             </div>
           ) : (
-            levels.map(b => (
-              <li key={b.label} className='border border-orange-300 p-2 m-2 bg-white rounded'>
-                <BloomRect 
-                  label={b.label}
-                  conf={b.confidence_percentage}
-                />
-              </li>
+            levels.map((b, index) => (
+              <BloomRect
+                key={b.label}
+                label={b.label}
+                conf={b.confidence_percentage}
+                confidence_score={b.confidence_score}
+                isTop={index === 0}
+              />
             ))
           )}
-        </ul>
+        </div>
       </div>
     </div>
   )
@@ -261,11 +310,36 @@ function SessionBox() {
   const fetchSessions = async () => {
     try {
       setLoading(true)
-      const response = await fetch('http://localhost:5001/api/sessions?limit=10')
+      const response = await fetch('http://localhost:5001/session_previews')
       const data = await response.json()
 
-      if (data.sessions) {
-        setSessions(data.sessions)
+      if (data && Array.isArray(data)) {
+        // Transform the data to match expected format
+        const transformedSessions = data.map(session => ({
+          session_id: session.document_id || session._id,
+          created_at: session.created_at,
+          total_texts: session.numQuestions || 0,
+          session_name: session.documentName
+        }))
+
+        // Sort by created_at date in descending order (most recent first)
+        const sortedSessions = transformedSessions.sort((a, b) => {
+          const dateA = new Date(a.created_at)
+          const dateB = new Date(b.created_at)
+
+          // Handle invalid dates
+          if (isNaN(dateA)) return 1
+          if (isNaN(dateB)) return -1
+
+          return dateB - dateA // Descending order (newest first)
+        })
+
+        console.log('📅 Sessions sorted by date (newest first):', sortedSessions.map(s => ({
+          name: s.session_name,
+          date: s.created_at
+        })))
+
+        setSessions(sortedSessions)
       } else {
         setError('No sessions found')
       }
@@ -311,7 +385,7 @@ function SessionBox() {
 
   const handleSessionClick = (sessionId) => {
     console.log("Loading session:", sessionId)
-    navigate(`/Analytics?session=${sessionId}`)
+    navigate(`/Analytics?document=${sessionId}`)
   }
 
   if (loading) {
@@ -396,21 +470,47 @@ function SessionBox() {
 // ===============
 
 function sendQuestion(question, setLevels) {
-  fetch("http://localhost:5001/api/single-analyze", {
+  // Set loading state
+  setLevels([])
+
+  fetch("http://localhost:5001/analyze_single_question", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      question: question,
+      q_text: question,
     }),
   })
-    .then((res) => res.json())
+    .then((res) => {
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`)
+      }
+      return res.json()
+    })
     .then((data) => {
       console.log("Response from backend:", data)
-      setLevels(data)
+
+      if (!data.question_distribution || !Array.isArray(data.question_distribution)) {
+        throw new Error("Invalid response format")
+      }
+
+      // Transform and sort the data by confidence level (descending)
+      const transformedData = data.question_distribution
+        .map(item => ({
+          label: item.label,
+          confidence_score: item.score,
+          confidence_percentage: (item.score * 100).toFixed(2)
+        }))
+        .sort((a, b) => b.confidence_score - a.confidence_score) // Sort by confidence descending
+
+      setLevels(transformedData)
     })
-    .catch((err) => console.error("Error:", err))
+    .catch((err) => {
+      console.error("Error:", err)
+      alert(`Analysis failed: ${err.message}`)
+      setLevels([]) // Clear loading state on error
+    })
 }
 
 

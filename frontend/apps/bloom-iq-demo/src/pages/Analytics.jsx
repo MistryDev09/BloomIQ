@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PieChart, Pie, Cell, ResponsiveContainer, Legend } from 'recharts';
 import { getProfiles } from '../components/Settings';
+import logo from '../assets/images/logo.PNG';
 
 const COLORS = [
   '#8B5CF6', '#06B6D4', '#10B981', '#F59E0B', '#EF4444', '#EC4899',
@@ -10,9 +11,11 @@ const COLORS = [
 
 export function Analytics() {
     const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
     const [mostRecentSession, setMostRecentSession] = useState(null);
     const [pieData, setPieData] = useState(null);
     const [statistics, setStatistics] = useState(null);
+    const [questions, setQuestions] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [profiles, setProfiles] = useState([]);
@@ -23,12 +26,19 @@ export function Analytics() {
         const savedProfiles = getProfiles();
         setProfiles(savedProfiles);
 
-        const sessionIdFromUrl = searchParams.get('session');
-        if (sessionIdFromUrl) {
-            // Load the specific session from URL parameter
-            fetchAnalyticsData(sessionIdFromUrl);
+        const documentIdFromUrl = searchParams.get('document');
+        if (documentIdFromUrl) {
+            // Load the specific document from URL parameter
+            // Set the document info first
+            setMostRecentSession({
+                document_id: documentIdFromUrl,
+                documentName: `Document ${documentIdFromUrl.slice(0, 8)}...`,
+                created_at: new Date().toISOString(),
+                numQuestions: 0
+            });
+            fetchAnalyticsData(documentIdFromUrl);
         } else {
-            // Load the most recent session if no specific session is specified
+            // Load the most recent document if no specific document is specified
             fetchMostRecentSession();
         }
     }, [searchParams]);
@@ -38,13 +48,18 @@ export function Analytics() {
         setError('');
         
         try {
-            const response = await fetch('http://localhost:5001/api/sessions?limit=1');
+            const response = await fetch('http://localhost:5001/session_previews');
             const data = await response.json();
             
-            if (data.sessions && data.sessions.length > 0) {
-                const recentSession = data.sessions[0];
-                setMostRecentSession(recentSession);
-                await fetchAnalyticsData(recentSession.session_id);
+            if (data && Array.isArray(data) && data.length > 0) {
+                const recentDocument = {
+                    document_id: data[0].document_id || data[0]._id,
+                    documentName: data[0].documentName,
+                    created_at: data[0].created_at,
+                    numQuestions: data[0].numQuestions
+                };
+                setMostRecentSession(recentDocument);
+                await fetchAnalyticsData(recentDocument.document_id);
             } else {
                 setError('No sessions found');
                 setLoading(false);
@@ -56,30 +71,58 @@ export function Analytics() {
         }
     };
 
-    const fetchAnalyticsData = async (sessionId) => {
+    const fetchAnalyticsData = async (documentId) => {
         try {
-            console.log('Fetching analytics data for session ID:', sessionId);
-            const [pieResponse, statsResponse, sessionResponse] = await Promise.all([
-                fetch(`http://localhost:5001/api/session/${sessionId}/pie-chart`),
-                fetch(`http://localhost:5001/api/session/${sessionId}/statistics`),
-                fetch(`http://localhost:5001/api/session/${sessionId}`)
+            console.log('Fetching analytics data for document ID:', documentId);
+
+            // Clear only session-based changes when loading new data
+            // (Backend-persisted flags will still show via result.flag === 1)
+            setManuallyChangedQuestions(new Set());
+
+            // First, get the document questions
+            console.log('📋 Fetching questions for document:', documentId);
+            const questionsResponse = await fetch(`http://localhost:5001/get_questions_from_document?document_id=${documentId}`);
+            if (questionsResponse.ok) {
+                const questionsData = await questionsResponse.json();
+                console.log('📋 Questions fetched:', questionsData);
+                setQuestions(questionsData || []);
+            } else {
+                console.error('📋 Failed to fetch questions:', questionsResponse.status);
+                setQuestions([]);
+            }
+
+            const [pieResponse, statsResponse] = await Promise.all([
+                fetch('http://localhost:5001/get_pie_chart', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ document_id: documentId })
+                }),
+                fetch('http://localhost:5001/get_statistics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ document_id: documentId })
+                })
             ]);
 
-            if (!pieResponse.ok || !statsResponse.ok || !sessionResponse.ok) {
+            if (!pieResponse.ok || !statsResponse.ok) {
                 const errors = [];
                 if (!pieResponse.ok) errors.push(`pie-chart status ${pieResponse.status}`);
                 if (!statsResponse.ok) errors.push(`statistics status ${statsResponse.status}`);
-                if (!sessionResponse.ok) errors.push(`session status ${sessionResponse.status}`);
                 throw new Error('Failed to fetch analytics data: ' + errors.join(', '));
             }
 
             const pie = await pieResponse.json();
             const stats = await statsResponse.json();
-            const sessionData = await sessionResponse.json();
 
-            setPieData(pie);
-            setStatistics({ ...stats, sessionData });
-            setMostRecentSession(sessionData);
+            // Transform pie data to match expected format
+            const transformedPieData = {
+                pie_chart_data: pie.pie_data || [],
+                total_marks: pie.total_marks || 0,
+                categories_count: pie.categories_count || 0
+            };
+
+            setPieData(transformedPieData);
+            setStatistics(stats);
         } catch (err) {
             setError('Failed to fetch analytics data');
             console.error('Error fetching analytics:', err);
@@ -89,7 +132,14 @@ export function Analytics() {
     };
 
 
-    const sessionResults = statistics?.sessionData?.results ?? [];
+    // Use the fetched questions
+    const sessionResults = questions || [];
+
+    console.log('📊 Analytics Debug:', {
+        questionsCount: questions.length,
+        mostRecentSession: mostRecentSession?.document_id,
+        firstQuestion: questions[0]
+    });
     
     // Category normalization mapping
     const categoryMapping = {
@@ -141,6 +191,7 @@ export function Analytics() {
     
     // State to track which questions are being updated
     const [updatingQuestions, setUpdatingQuestions] = useState(new Set());
+    const [manuallyChangedQuestions, setManuallyChangedQuestions] = useState(new Set());
     
     // Calculate summary statistics
     const calculateSummaryStats = () => {
@@ -149,20 +200,20 @@ export function Analytics() {
         const totalQuestions = sessionResults.length;
         const totalMarks = sessionResults.reduce((sum, result) => sum + (result.mark || 0), 0);
         const averageMark = totalMarks / totalQuestions;
-        
+
         // Calculate confidence statistics
         const confidenceScores = sessionResults
-            .map(result => result?.classifications?.[0]?.confidence_score)
+            .map(result => result?.classifications?.[0]?.score)
             .filter(score => score !== undefined);
-        
-        const averageConfidence = confidenceScores.length > 0 
+
+        const averageConfidence = confidenceScores.length > 0
             ? confidenceScores.reduce((sum, score) => sum + score, 0) / confidenceScores.length
             : 0;
 
-        // Get unique categories from selected_category field
+        // Get unique categories from label field
         const categories = new Set();
         sessionResults.forEach(result => {
-            const category = result?.selected_category || result?.classifications?.[0]?.label;
+            const category = result?.label;
             if (category) categories.add(category);
         });
 
@@ -228,47 +279,90 @@ export function Analytics() {
 
 
     // Handle category change for a specific question
-    const handleCategoryChange = async (textIndex, newCategory) => {
-        if (!mostRecentSession?.session_id) return;
+    const handleCategoryChange = async (questionId, newCategory) => {
+        // Try to get document ID from URL parameter first, then from state
+        const documentIdFromUrl = searchParams.get('document');
+        const documentId = documentIdFromUrl || mostRecentSession?.document_id;
+
+        console.log('🔄 Updating category:', {
+            questionId,
+            newCategory,
+            documentId,
+            fromUrl: documentIdFromUrl,
+            fromState: mostRecentSession?.document_id
+        });
+
+        if (!documentId) {
+            console.error('🔄 No document ID available');
+            setError('No document ID found. Please reload the page or select a document.');
+            return;
+        }
 
         // Add this question to the updating set
-        setUpdatingQuestions(prev => new Set(prev).add(textIndex));
+        setUpdatingQuestions(prev => new Set(prev).add(questionId));
 
         try {
+            const requestBody = {
+                document_id: documentId,
+                question_id: questionId,
+                new_label: newCategory
+            };
+            console.log('🔄 Request body:', requestBody);
+
             const response = await fetch(
-                `http://localhost:5001/api/session/${mostRecentSession.session_id}/question/${textIndex}/category`,
+                'http://localhost:5001/update_single_question',
                 {
-                    method: 'PUT',
+                    method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ category: newCategory })
+                    body: JSON.stringify(requestBody)
                 }
             );
 
+            console.log('🔄 Update response status:', response.status);
+
             if (response.ok) {
+                const responseData = await response.json();
+                console.log('🔄 Update successful:', responseData);
+
+                // Mark this question as manually changed
+                setManuallyChangedQuestions(prev => new Set(prev).add(questionId));
+
                 // Refresh all the analytics data to reflect the change
-                await fetchAnalyticsData(mostRecentSession.session_id);
+                await fetchAnalyticsData(documentId);
+
+                // Clear any existing errors
+                setError('');
             } else {
-                const errorData = await response.json();
-                console.error('Failed to update category:', errorData);
-                setError('Failed to update category. Please try again.');
+                const errorText = await response.text();
+                console.error('🔄 Failed to update category:', response.status, errorText);
+                setError(`Failed to update category: ${response.status} ${errorText}`);
             }
         } catch (err) {
-            console.error('Error updating category:', err);
-            setError('Failed to update category. Please try again.');
+            console.error('🔄 Error updating category:', err);
+            setError(`Failed to update category: ${err.message}`);
         } finally {
             // Remove this question from the updating set
             setUpdatingQuestions(prev => {
                 const newSet = new Set(prev);
-                newSet.delete(textIndex);
+                newSet.delete(questionId);
                 return newSet;
             });
         }
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 p-8">
+        <div className="min-h-screen bg-gray-50 p-8 relative">
+            {/* Logo - clickable to return home */}
+            <img
+                className='absolute top-4 left-4 cursor-pointer hover:opacity-80 transition-opacity'
+                src={logo}
+                width="10%"
+                alt="BloomIQ Logo"
+                onClick={() => navigate('/')}
+            />
+
             <div className="max-w-7xl mx-auto">
                 <h1 className="text-3xl font-bold text-gray-900 mb-8">Analytics Dashboard</h1>
 
@@ -435,20 +529,45 @@ export function Analytics() {
                                             </thead>
                                             <tbody className="divide-y divide-gray-200">
                                                 {sessionResults.map((result, idx) => {
+                                                    // Debug log to see the result structure
+                                                    if (idx === 0) {
+                                                        console.log('🔍 First question structure:', result);
+                                                        console.log('🔍 Flag value:', result.flag, 'Type:', typeof result.flag);
+                                                    }
+
                                                     const topClassification = result?.classifications && result.classifications[0];
-                                                    const confidence = topClassification ? topClassification.confidence_score * 100 : 0;
+                                                    const confidence = topClassification ? topClassification.score * 100 : 0;
                                                     const needsFlag = confidence < sensitivity;
-                                                    const key = result?.text_index ?? idx;
+                                                    const questionId = result?._id || idx;
+
+                                                    // Mark as manually changed if:
+                                                    // 1. We've tracked it as changed in this session, OR
+                                                    // 2. The backend flag indicates it was previously edited
+                                                    const sessionChanged = manuallyChangedQuestions.has(questionId);
+                                                    const backendChanged = result.flag === 1;
+                                                    const isManuallyChanged = sessionChanged || backendChanged;
+
+                                                    // Debug log for edited questions
+                                                    if (isManuallyChanged) {
+                                                        console.log('🏷️ Question marked as edited:', {
+                                                            questionId,
+                                                            questionIndex: idx,
+                                                            sessionChanged,
+                                                            backendChanged,
+                                                            flagValue: result.flag,
+                                                            label: result.label
+                                                        });
+                                                    }
                                                     return (
-                                                        <tr key={key} className={needsFlag ? 'bg-red-50' : ''}>
+                                                        <tr key={questionId} className={needsFlag ? 'bg-red-50' : ''}>
                                                             <td className="px-4 py-2 text-sm text-gray-500">{idx + 1}</td>
                                                             <td className="px-4 py-2 text-sm text-gray-900 break-words max-w-[60ch]">
                                                                 <div className="flex items-center space-x-2">
                                                                     <span>{result.clean_text || result.text || '-'}</span>
                                                                     {needsFlag && (
-                                                                        <svg 
-                                                                            className="w-4 h-4 text-red-500 flex-shrink-0" 
-                                                                            fill="currentColor" 
+                                                                        <svg
+                                                                            className="w-4 h-4 text-red-500 flex-shrink-0"
+                                                                            fill="currentColor"
                                                                             viewBox="0 0 20 20"
                                                                         >
                                                                             <path fillRule="evenodd" d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z" clipRule="evenodd" />
@@ -458,19 +577,19 @@ export function Analytics() {
                                                             </td>
                                                             <td className="px-4 py-2 text-sm text-gray-600">{result.mark ?? '-'}</td>
                                                             <td className="px-4 py-2 text-sm text-gray-600">
-                                                                {needsFlag ? (
-                                                                    <div className="relative">
-                                                                        <select 
-                                                                            name="Category" 
-                                                                            id={`category-${result.text_index ?? idx}`}
-                                                                            value={result.selected_category || topClassification?.label || ""}
-                                                                            onChange={(e) => handleCategoryChange(result.text_index ?? idx, e.target.value)}
-                                                                            disabled={updatingQuestions.has(result.text_index ?? idx)}
+                                                                <div className="flex items-center space-x-2">
+                                                                    <div className="relative flex-1">
+                                                                        <select
+                                                                            name="Category"
+                                                                            id={`category-${questionId}`}
+                                                                            value={result.label || topClassification?.label || ""}
+                                                                            onChange={(e) => handleCategoryChange(questionId, e.target.value)}
+                                                                            disabled={updatingQuestions.has(questionId)}
                                                                             className={`block w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-                                                                                updatingQuestions.has(result.text_index ?? idx) 
-                                                                                    ? 'bg-gray-100 opacity-50 cursor-not-allowed' 
-                                                                                    : result.category_manually_changed 
-                                                                                        ? 'bg-white' 
+                                                                                updatingQuestions.has(questionId)
+                                                                                    ? 'bg-gray-100 opacity-50 cursor-not-allowed'
+                                                                                    : needsFlag
+                                                                                        ? 'bg-red-50 border-red-300'
                                                                                         : 'bg-white'
                                                                             }`}
                                                                         >
@@ -481,20 +600,19 @@ export function Analytics() {
                                                                             <option value="Evaluation">Evaluation</option>
                                                                             <option value="Synthesis">Synthesis</option>
                                                                         </select>
-                                                                        {updatingQuestions.has(result.text_index ?? idx) && (
+                                                                        {updatingQuestions.has(questionId) && (
                                                                             <div className="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75">
                                                                                 <div className="animate-spin h-4 w-4 border-2 border-blue-500 border-t-transparent rounded-full"></div>
                                                                             </div>
                                                                         )}
                                                                     </div>
-                                                                ) : (
-                                                                    <span className={result.category_manually_changed ? 'text-yellow-700 font-medium' : ''}>
-                                                                        {result.selected_category || topClassification?.label || '-'}
-                                                                        {result.category_manually_changed && (
-                                                                            <span className="ml-1 text-xs text-yellow-600">(edited)</span>
-                                                                        )}
-                                                                    </span>
-                                                                )}
+                                                                    {needsFlag && (
+                                                                        <span className="text-red-500 text-xs">🚩</span>
+                                                                    )}
+                                                                    {isManuallyChanged && (
+                                                                        <span className="text-orange-600 text-xs font-medium">(edited)</span>
+                                                                    )}
+                                                                </div>
                                                             </td>
 
                                                             <td className="px-4 py-2 text-sm text-gray-600">
@@ -550,12 +668,10 @@ export function Analytics() {
                                                 <span className="font-semibold text-gray-900">{summaryStats.uniqueCategories}</span>
                                             </div>
 
-                                            {statistics?.overview?.manually_changed !== undefined && (
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-sm text-gray-600">Manual Edits</span>
-                                                    <span className="font-semibold text-yellow-700">{statistics.overview.manually_changed}</span>
-                                                </div>
-                                            )}
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-sm text-gray-600">Manual Edits</span>
+                                                <span className="font-semibold text-yellow-700">{statistics?.flags?.reviewed || 0}</span>
+                                            </div>
                                         </div>
 
                                         {/* Mark Distribution */}
