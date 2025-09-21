@@ -1,6 +1,5 @@
-import { useState } from "react"
-import { Sessions, Mock_Bloom } from '../data'
-import { Link, useNavigate } from "react-router-dom"
+import { useState, useEffect } from "react"
+import { useNavigate } from "react-router-dom"
 import { Settings } from '../components'
 import logo from '../assets/images/logo.PNG'
 
@@ -12,13 +11,9 @@ export function Home() {
     <>
       <div className="relative h-screen flex flex-col items-center justify-center bg-yellow-50"> 
         <img className='absolute top-0 left-0' src={logo} width="10%"></img>
-        
+
         <TextBox setIsBloomed={setIsBloomed} setLevels={setLevels}></TextBox>
-        
-        <Link to="/PdfHighlighterApp" className="my-4 px-6 py-2 bg-orange-200 hover:bg-orange-300 rounded-lg transition-colors">
-          Highlight
-        </Link>
-        
+
         {isBloomed ? <BloomLevels levels={levels}></BloomLevels> : <SessionBox></SessionBox>}
         
         <Settings></Settings>
@@ -254,40 +249,139 @@ export function BloomLevels({ levels }) {
 }
 
 function SessionBox() {
-  const [sessions, setSessions] = useState(Sessions)
+  const [sessions, setSessions] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
 
-  function SessionRect({ id, paper, num, avg, onClick }) {
+  useEffect(() => {
+    fetchSessions()
+  }, [])
+
+  const fetchSessions = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch('http://localhost:5001/api/sessions?limit=10')
+      const data = await response.json()
+
+      if (data.sessions) {
+        setSessions(data.sessions)
+      } else {
+        setError('No sessions found')
+      }
+    } catch (err) {
+      console.error('Error fetching sessions:', err)
+      setError('Failed to fetch sessions')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  function SessionRect({ sessionId, createdAt, totalTexts, onClick }) {
+    const formatDate = (dateString) => {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      })
+    }
+
     return (
-      <Link to="/Analytics">
-        <button className='flex flex-row w-full p-2 hover:bg-orange-50 rounded transition-colors' onClick={onClick}>
-          <div className='truncate w-1/3 text-left'>{paper}</div>
-          <div className='w-1/3 text-center'>{num}</div>
-          <div className='w-1/3 text-right'>{avg}%</div>
-        </button>
-      </Link>
+      <button
+        className='flex flex-row w-full p-3 hover:bg-orange-50 rounded transition-colors text-left'
+        onClick={() => onClick(sessionId)}
+      >
+        <div className='flex-1 min-w-0'>
+          <div className='font-medium text-gray-900 truncate'>
+            Session {sessionId.substring(0, 8)}...
+          </div>
+          <div className='text-sm text-gray-500'>
+            {formatDate(createdAt)}
+          </div>
+        </div>
+        <div className='flex items-center ml-4'>
+          <div className='text-right'>
+            <div className='text-lg font-semibold text-gray-900'>{totalTexts}</div>
+            <div className='text-xs text-gray-500'>questions</div>
+          </div>
+        </div>
+      </button>
+    )
+  }
+
+  const handleSessionClick = (sessionId) => {
+    console.log("Loading session:", sessionId)
+    navigate(`/Analytics?session=${sessionId}`)
+  }
+
+  if (loading) {
+    return (
+      <div className='w-2/3 m-5 flex flex-col items-center bg-orange-200 rounded-lg'>
+        <div className="w-full p-4">
+          <h3 className="text-lg font-semibold mb-4 text-center">Previous Sessions</h3>
+          <div className="text-center p-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto mb-2"></div>
+            <p className="text-sm text-gray-600">Loading sessions...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className='w-2/3 m-5 flex flex-col items-center bg-orange-200 rounded-lg'>
+        <div className="w-full p-4">
+          <h3 className="text-lg font-semibold mb-4 text-center">Previous Sessions</h3>
+          <div className="text-center p-4">
+            <p className="text-red-600 mb-2">{error}</p>
+            <button
+              onClick={fetchSessions}
+              className="px-4 py-2 bg-orange-300 hover:bg-orange-400 rounded transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      </div>
     )
   }
 
   return (
     <div className='w-2/3 m-5 flex flex-col items-center bg-orange-200 rounded-lg'>
-      <div className="w-full p-4">
-        <h3 className="text-lg font-semibold mb-4 text-center">Previous Sessions</h3>
-        <ul className='w-full'>
-          {sessions.map(s => (
-            <li key={s.id} className='border border-orange-300 p-2 m-2 bg-white rounded'> 
-              <SessionRect
-                id={s.id} 
-                paper={s.paper}
-                num={s.numQuestions}
-                avg={s.avgConf}  
-                onClick={() => {
-                  console.log("Session clicked:", s.id)
-                  handleSessionClick(s.id)
-                }}
-              />
-            </li>
-          ))}
-        </ul>
+      <div className="w-full p-6">
+        <h3 className="text-lg font-semibold mb-6 text-center">Previous Sessions</h3>
+
+        <div className='w-full space-y-2'>
+          {sessions.length === 0 ? (
+            <div className='border border-orange-300 p-6 bg-white rounded-lg text-center'>
+              <p className="text-gray-600 font-medium">No analysis sessions found</p>
+              <p className="text-sm text-gray-500 mt-1">Run some analyses to see them here</p>
+            </div>
+          ) : (
+            sessions.map(session => (
+              <div key={session.session_id} className='border border-orange-300 bg-white rounded-lg hover:shadow-md transition-all duration-200'>
+                <SessionRect
+                  sessionId={session.session_id}
+                  createdAt={session.created_at}
+                  totalTexts={session.total_texts}
+                  onClick={handleSessionClick}
+                />
+              </div>
+            ))
+          )}
+        </div>
+
+        {sessions.length > 0 && (
+          <div className="text-center mt-6">
+            <button
+              onClick={fetchSessions}
+              className="px-6 py-2 bg-orange-300 hover:bg-orange-400 rounded-lg transition-colors text-sm font-medium"
+            >
+              Refresh Sessions
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -296,11 +390,6 @@ function SessionBox() {
 // ===============
 // HELPER FUNCTIONS
 // ===============
-
-function handleSessionClick(id) {
-  // TODO: Implement session loading logic
-  console.log("Loading session:", id)
-}
 
 // ===============
 // FLASK API CALLS
@@ -324,11 +413,5 @@ function sendQuestion(question, setLevels) {
     .catch((err) => console.error("Error:", err))
 }
 
-function getSessionsPreview(setSessions) {
-  fetch("http://localhost:5001/api/get_session_previews") 
-    .then((res) => res.json())
-    .then((data) => setSessions(data))
-    .catch((err) => console.error("Error:", err))
-}
 
 export default Home

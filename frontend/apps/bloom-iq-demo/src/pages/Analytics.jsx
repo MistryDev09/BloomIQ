@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PieChart, Pie, Cell, ResponsiveContainer, Legend } from 'recharts';
+import { getProfiles } from '../components/Settings';
 
 const COLORS = [
   '#8B5CF6', '#06B6D4', '#10B981', '#F59E0B', '#EF4444', '#EC4899',
@@ -7,16 +9,29 @@ const COLORS = [
 ];
 
 export function Analytics() {
+    const [searchParams] = useSearchParams();
     const [mostRecentSession, setMostRecentSession] = useState(null);
     const [pieData, setPieData] = useState(null);
     const [statistics, setStatistics] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [sessionIdInput, setSessionIdInput] = useState('');
+    const [profiles, setProfiles] = useState([]);
+    const [selectedProfile, setSelectedProfile] = useState('1st year');
 
     useEffect(() => {
-        fetchMostRecentSession();
-    }, []);
+        // Load profiles from Settings
+        const savedProfiles = getProfiles();
+        setProfiles(savedProfiles);
+
+        const sessionIdFromUrl = searchParams.get('session');
+        if (sessionIdFromUrl) {
+            // Load the specific session from URL parameter
+            fetchAnalyticsData(sessionIdFromUrl);
+        } else {
+            // Load the most recent session if no specific session is specified
+            fetchMostRecentSession();
+        }
+    }, [searchParams]);
 
     const fetchMostRecentSession = async () => {
         setLoading(true);
@@ -73,21 +88,6 @@ export function Analytics() {
         }
     };
 
-    const handleLoadSession = async (sessionId) => {
-        if (!sessionId.trim()) return;
-
-        setLoading(true);
-        setError('');
-
-        try {
-            await fetchAnalyticsData(sessionId.trim());
-            setSessionIdInput('');
-        } catch (err) {
-            setError(`Failed to load session ${sessionId}`);
-            console.error('Error loading session:', err);
-            setLoading(false);
-        }
-    };
 
     const sessionResults = statistics?.sessionData?.results ?? [];
     
@@ -112,15 +112,29 @@ export function Analytics() {
         return categoryMapping[category] || category;
     };
 
-    // Target percentages state - standardized names
-    const [targetPercentages, setTargetPercentages] = useState({
-        'Remember': 15,
-        'Understand': 20,
-        'Apply': 25,
-        'Analyze': 20,
-        'Evaluate': 10,
-        'Create': 10
-    });
+    // Get target percentages from selected profile
+    const getTargetPercentages = () => {
+        const profile = profiles.find(p => p.label === selectedProfile);
+        if (profile) {
+            return {
+                'Remember': profile.targets.Remember || 0,
+                'Understand': profile.targets.Understand || 0,
+                'Apply': profile.targets.Apply || 0,
+                'Analyze': profile.targets.Analyze || 0,
+                'Evaluate': profile.targets.Evaluate || 0,
+                'Create': profile.targets.Create || 0
+            };
+        }
+        // Default fallback
+        return {
+            'Remember': 15,
+            'Understand': 20,
+            'Apply': 25,
+            'Analyze': 20,
+            'Evaluate': 10,
+            'Create': 10
+        };
+    };
 
     // Sensitivity threshold state
     const [sensitivity, setSensitivity] = useState(85);
@@ -185,6 +199,8 @@ export function Analytics() {
     const calculateRadarData = () => {
         if (!pieData?.pie_chart_data) return [];
 
+        const targetPercentages = getTargetPercentages();
+
         // Group actual data by normalized category names, combining duplicates
         const normalizedActualData = {};
         pieData.pie_chart_data.forEach(item => {
@@ -195,10 +211,10 @@ export function Analytics() {
                 normalizedActualData[normalizedName] = item.percentage;
             }
         });
-        
+
         // Use the standardized category names
         const standardCategories = Object.keys(targetPercentages);
-        
+
         return standardCategories.map(category => {
             return {
                 category,
@@ -210,13 +226,6 @@ export function Analytics() {
 
     const radarData = calculateRadarData();
 
-    const handleTargetChange = (category, value) => {
-        const numValue = Math.max(0, Math.min(100, parseFloat(value) || 0));
-        setTargetPercentages(prev => ({
-            ...prev,
-            [category]: numValue
-        }));
-    };
 
     // Handle category change for a specific question
     const handleCategoryChange = async (textIndex, newCategory) => {
@@ -263,51 +272,6 @@ export function Analytics() {
             <div className="max-w-7xl mx-auto">
                 <h1 className="text-3xl font-bold text-gray-900 mb-8">Analytics Dashboard</h1>
 
-                {/* Session ID Input Section */}
-                <div className="bg-white rounded-lg shadow p-6 mb-8">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-4">Load Specific Session</h3>
-                    <div className="flex space-x-4 items-end">
-                        <div className="flex-1">
-                            <label htmlFor="sessionId" className="block text-sm font-medium text-gray-700 mb-2">
-                                Session ID
-                            </label>
-                            <input
-                                type="text"
-                                id="sessionId"
-                                value={sessionIdInput}
-                                onChange={(e) => setSessionIdInput(e.target.value)}
-                                placeholder="Enter session ID..."
-                                className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            />
-                        </div>
-                        <button
-                            onClick={() => handleLoadSession(sessionIdInput)}
-                            disabled={!sessionIdInput.trim() || loading}
-                            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
-                        >
-                            Load Session
-                        </button>
-                        <button
-                            onClick={fetchMostRecentSession}
-                            disabled={loading}
-                            className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
-                        >
-                            Load Recent
-                        </button>
-                    </div>
-                    {mostRecentSession && (
-                        <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                            <p className="text-sm text-blue-800">
-                                <span className="font-medium">Current Session:</span> {mostRecentSession.session_id}
-                                {mostRecentSession.created_at && (
-                                    <span className="ml-2 text-blue-600">
-                                        ({new Date(mostRecentSession.created_at).toLocaleDateString()})
-                                    </span>
-                                )}
-                            </p>
-                        </div>
-                    )}
-                </div>
 
                 {error && (
                     <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
@@ -372,6 +336,15 @@ export function Analytics() {
                                                 fillOpacity={0.3}
                                                 strokeWidth={2}
                                             />
+                                            <Radar
+                                                name={`Target (${selectedProfile})`}
+                                                dataKey="target"
+                                                stroke="#3B82F6"
+                                                fill="#3B82F6"
+                                                fillOpacity={0.1}
+                                                strokeWidth={2}
+                                                strokeDasharray="5 5"
+                                            />
                                             <Legend />
                                         </RadarChart>
                                     </ResponsiveContainer>
@@ -416,15 +389,28 @@ export function Analytics() {
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="text-xl font-semibold text-gray-900">Analysis Profile</h3>
                                 </div>
-                                
-                                <select 
+
+                                <select
                                     className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                    defaultValue="1st year"
+                                    value={selectedProfile}
+                                    onChange={(e) => setSelectedProfile(e.target.value)}
                                 >
-                                    <option value="1st year">1st Year</option>
-                                    <option value="2nd year">2nd Year</option>
-                                    <option value="3rd year">3rd Year</option>
+                                    {profiles.map(profile => (
+                                        <option key={profile.label} value={profile.label}>
+                                            {profile.label}
+                                        </option>
+                                    ))}
                                 </select>
+
+                                {/* Show current profile targets */}
+                                <div className="mt-3 text-sm text-gray-600">
+                                    <p className="font-medium mb-1">Target Distribution:</p>
+                                    {Object.entries(getTargetPercentages()).map(([category, percentage]) => (
+                                        <span key={category} className="inline-block mr-3 mb-1">
+                                            {category}: {percentage}%
+                                        </span>
+                                    ))}
+                                </div>
                             </div>
                         </div>
 
