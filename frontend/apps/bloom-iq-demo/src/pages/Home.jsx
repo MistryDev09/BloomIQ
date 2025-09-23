@@ -9,13 +9,15 @@ export function Home() {
 
   return (
     <>
-      <div className="relative h-screen flex flex-col items-center justify-center bg-yellow-50"> 
-        <img className='absolute top-0 left-0' src={logo} width="10%"></img>
+      <div className="relative h-screen flex flex-col items-center justify-center bg-slate-50"> 
+        <img className='absolute top-4 left-4' src={logo} width="10%"></img>
 
+        <div className="flex flex-col items-center w-full h-screen">
         <TextBox setIsBloomed={setIsBloomed} setLevels={setLevels}></TextBox>
 
-        {isBloomed ? <BloomLevels levels={levels}></BloomLevels> : <SessionBox></SessionBox>}
-        
+        {isBloomed ? <div className="w-2/3"><BloomLevels levels={levels}></BloomLevels></div> : <SessionBox></SessionBox>}
+        </div>
+
         <Settings></Settings>
       </div>
     </>
@@ -146,7 +148,7 @@ function TextBox({ setIsBloomed, setLevels }) {
   }
 
   return (
-    <form className='w-1/3 p-10 bg-orange-100 rounded-lg' onSubmit={handleSubmit}>
+    <form className='w-1/3 p-10 mt-45 bg-slate-100 text-black rounded-lg' onSubmit={handleSubmit}>
       <div className='w-full'>
         {/* Hidden file input */}
         <input
@@ -158,7 +160,7 @@ function TextBox({ setIsBloomed, setLevels }) {
         />
         
         <textarea
-          className="w-full p-2 resize-none bg-orange-100 border border-gray-300 rounded focus:outline-none focus:border-orange-400"
+          className="w-full p-2 resize-none bg-white border-gray-300 rounded focus:outline-none focus:border-orange-400"
           value={text}
           rows={3}
           onChange={(e) => {
@@ -192,7 +194,7 @@ function TextBox({ setIsBloomed, setLevels }) {
           {isTyping ? 
             <button 
               type="button"
-              className='border border-gray-300 p-3 bg-yellow-50 hover:bg-yellow-100 rounded transition-colors' 
+              className='border border-gray-300 p-3 bg-white hover:bg-slate-50 rounded transition-colors' 
               onClick={handleClear}
             >
               Clear
@@ -200,7 +202,7 @@ function TextBox({ setIsBloomed, setLevels }) {
             : 
             <button 
               type="button"
-              className='border border-gray-300 p-3 bg-yellow-50 hover:bg-yellow-100 rounded transition-colors'
+              className='border border-gray-300 p-3 bg-white hover:bg-slate-50 rounded transition-colors'
               onClick={handleAttachClick}
             >
               Attach PDF
@@ -209,7 +211,7 @@ function TextBox({ setIsBloomed, setLevels }) {
           
           <button 
             type="submit"
-            className='border border-gray-300 p-3 bg-yellow-50 hover:bg-yellow-100 rounded transition-colors'
+            className='border border-gray-300 p-3 bg-white hover:bg-amber-50 rounded transition-colors'
           >
             {selectedFile ? 'Open PDF' : 'Submit'}
           </button>
@@ -265,7 +267,7 @@ export function BloomLevels({ levels }) {
   }
 
   return (
-    <div className='w-2/3 m-5 bg-white rounded-xl shadow-lg border border-gray-200'>
+    <div className='m-5 bg-white rounded-xl shadow-lg border border-gray-200'>
       <div className="p-6">
         <div className="text-center mb-6">
           <h3 className="text-xl font-bold text-gray-800 mb-2">Bloom's Taxonomy Analysis</h3>
@@ -422,9 +424,9 @@ function SessionBox() {
   }
 
   return (
-    <div className='w-2/3 m-5 flex flex-col items-center bg-orange-200 rounded-lg'>
+    <div className='w-2/3 m-5 flex flex-col items-center bg-white rounded-lg'>
       <div className="w-full p-6">
-        <h3 className="text-lg font-semibold mb-6 text-center">Previous Sessions</h3>
+        <h3 className="text-lg font-semibold mb-6 text-black text-center">Previous Sessions</h3>
 
         <div className='w-full space-y-2'>
           {sessions.length === 0 ? (
@@ -434,7 +436,7 @@ function SessionBox() {
             </div>
           ) : (
             sessions.map(session => (
-              <div key={session.session_id} className='border border-orange-300 bg-white rounded-lg hover:shadow-md transition-all duration-200'>
+              <div key={session.session_id} className='bg-white rounded-lg shadow hover:shadow-md transition-all duration-200'>
                 <SessionRect
                   sessionId={session.session_id}
                   createdAt={session.created_at}
@@ -450,7 +452,7 @@ function SessionBox() {
           <div className="text-center mt-6">
             <button
               onClick={fetchSessions}
-              className="px-6 py-2 bg-orange-300 hover:bg-orange-400 rounded-lg transition-colors text-sm font-medium"
+              className="px-6 py-2 bg-amber-300 hover:bg-orange-400 rounded-lg transition-colors text-sm font-medium"
             >
               Refresh Sessions
             </button>

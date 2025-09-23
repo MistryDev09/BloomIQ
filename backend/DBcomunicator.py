@@ -72,11 +72,11 @@ class dbCommunicator:
                 # Default label is the one with highest confidence
                 default_label = sorted_classifications[0]['label']
 
-                default_sensitivity = 0.9
+                default_sensitivity = 0.85
                 if float(sorted_classifications[0]['score']) >= default_sensitivity:
                     flag = 0 #confident
                 else:
-                    flag = 1 #not confident
+                    flag = -1 #not confident
 
 
                 one_question = {

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PieChart, Pie, Cell, ResponsiveContainer, Legend } from 'recharts';
+import { BloomLevels } from './Home';
 import { getProfiles } from '../components/Settings';
 import logo from '../assets/images/logo.PNG';
 
@@ -20,10 +21,12 @@ export function Analytics() {
     const [error, setError] = useState('');
     const [profiles, setProfiles] = useState([]);
     const [selectedProfile, setSelectedProfile] = useState('1st year');
+    const [selectedQuestion, setSelectedQuestion] = useState(null);
+    // add state for selected question with init = '[NONE]' and then 
 
     useEffect(() => {
         // Load profiles from Settings
-        const savedProfiles = getProfiles();
+        const savedProfiles = getProfiles();  // TO-DO :change from local storage
         setProfiles(savedProfiles);
 
         const documentIdFromUrl = searchParams.get('document');
@@ -358,13 +361,13 @@ export function Analytics() {
             <img
                 className='absolute top-4 left-4 cursor-pointer hover:opacity-80 transition-opacity'
                 src={logo}
-                width="10%"
+                width="150px"
                 alt="BloomIQ Logo"
                 onClick={() => navigate('/')}
             />
 
             <div className="max-w-7xl mx-auto">
-                <h1 className="text-3xl font-bold text-gray-900 mb-8">Analytics Dashboard</h1>
+                <h1 className="text-3xl font-bold ml-22 text-gray-900 mb-10 mt-5">Analytics Dashboard</h1>
 
 
                 {error && (
@@ -529,8 +532,9 @@ export function Analytics() {
                                             </thead>
                                             <tbody className="divide-y divide-gray-200">
                                                 {sessionResults.map((result, idx) => {
+                                                    // result is a question object
                                                     // Debug log to see the result structure
-                                                    if (idx === 0) {
+                                                    if (idx === 3) {
                                                         console.log('🔍 First question structure:', result);
                                                         console.log('🔍 Flag value:', result.flag, 'Type:', typeof result.flag);
                                                     }
@@ -556,22 +560,26 @@ export function Analytics() {
                                                             backendChanged,
                                                             flagValue: result.flag,
                                                             label: result.label
-                                                        });
+                                                        }); 
                                                     }
                                                     return (
-                                                        <tr key={questionId} className={needsFlag ? 'bg-red-50' : ''}>
+                                                        <tr key={questionId} className={needsFlag ? 'bg-red-50' : ''} onClick={
+                                                            (e) => {
+                                                              setSelectedQuestion(selectedQuestion === questionId ? null : questionId);
+                                                              const parent = e.currentTarget.parentElement; // get parent holding questions
+                                                              Array.from(parent.children).forEach(child => {  // switch off the blue highlight for others
+                                                                if (child !== e.currentTarget)
+                                                                  child.classList.remove('bg-blue-50');
+                                                              });
+                                                              e.currentTarget.classList.toggle('bg-blue-50'); // toggle blue highlight
+                                                            }
+                                                        }>
                                                             <td className="px-4 py-2 text-sm text-gray-500">{idx + 1}</td>
                                                             <td className="px-4 py-2 text-sm text-gray-900 break-words max-w-[60ch]">
                                                                 <div className="flex items-center space-x-2">
                                                                     <span>{result.clean_text || result.text || '-'}</span>
                                                                     {needsFlag && (
-                                                                        <svg
-                                                                            className="w-4 h-4 text-red-500 flex-shrink-0"
-                                                                            fill="currentColor"
-                                                                            viewBox="0 0 20 20"
-                                                                        >
-                                                                            <path fillRule="evenodd" d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z" clipRule="evenodd" />
-                                                                        </svg>
+                                                                        <span className="text-red-500 text-xs">🚩</span>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -583,7 +591,8 @@ export function Analytics() {
                                                                             name="Category"
                                                                             id={`category-${questionId}`}
                                                                             value={result.label || topClassification?.label || ""}
-                                                                            onChange={(e) => handleCategoryChange(questionId, e.target.value)}
+                                                                            onChange={(e) => {handleCategoryChange(questionId, e.target.value)}}
+                                                                            onClick={(e) => e.stopPropagation()}
                                                                             disabled={updatingQuestions.has(questionId)}
                                                                             className={`block w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                                                                                 updatingQuestions.has(questionId)
@@ -606,9 +615,7 @@ export function Analytics() {
                                                                             </div>
                                                                         )}
                                                                     </div>
-                                                                    {needsFlag && (
-                                                                        <span className="text-red-500 text-xs">🚩</span>
-                                                                    )}
+                                                                   
                                                                     {isManuallyChanged && (
                                                                         <span className="text-orange-600 text-xs font-medium">(edited)</span>
                                                                     )}
@@ -628,85 +635,98 @@ export function Analytics() {
                                     </div>
                                 )}
                             </div>
-                            {/* Session Summary */}
+                            {/* Session Summary or Individual Bloom Dist*/}
                             <div className="bg-white rounded-lg shadow p-6">
-                                <h3 className="text-xl font-semibold text-gray-900 mb-6">Session Summary</h3>
+
+                                <h3 className="text-xl font-semibold text-gray-900 mb-6">{selectedQuestion ? "Bloom Breakdown" : "Session Summary"}</h3>
                                 
-                                {summaryStats ? (
-                                    <div className="space-y-4">
-                                        {/* Key Metrics */}
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div className="bg-gray-50 rounded-lg p-4">
-                                                <div className="text-2xl font-bold text-gray-600">
-                                                    {summaryStats.totalQuestions}
-                                                </div>
-                                                <div className="text-sm text-gray-600 font-medium">Total Questions</div>
-                                            </div>
-                                            
-                                            <div className="bg-gray-50 rounded-lg p-4">
-                                                <div className="text-2xl font-bold text-gray-600">
-                                                    {summaryStats.averageMark.toFixed(1)}
-                                                </div>
-                                                <div className="text-sm text-gray-600 font-medium">Average Mark</div>
-                                            </div>
-                                        </div>
+                                {selectedQuestion ? 
+                                  
 
-                                        {/* Additional Stats */}
-                                        <div className="space-y-3">
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-sm text-gray-600">Total Marks</span>
-                                                <span className="font-semibold text-gray-900">{summaryStats.totalMarks}</span>
-                                            </div>
-                                            
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-sm text-gray-600">Average Confidence</span>
-                                                <span className="font-semibold text-gray-900">{summaryStats.averageConfidence.toFixed(1)}%</span>
-                                            </div>
-                                            
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-sm text-gray-600">Categories Used</span>
-                                                <span className="font-semibold text-gray-900">{summaryStats.uniqueCategories}</span>
-                                            </div>
+                                  <BloomLevels levels={questions.find(q => q._id === selectedQuestion)
+                                    .classifications.map(classification => ({
+                                      label: classification.label,
+                                      confidence_score: classification.score,
+                                      confidence_percentage: classification.score ? (classification.score * 100).toFixed(1) + '%' : '0%'
+                                  }))} />
+                                
+                                : 
+                                  summaryStats ? (
+                                      <div className="space-y-4">
+                                          {/* Key Metrics */}
+                                          <div className="grid grid-cols-2 gap-4">
+                                              <div className="bg-gray-50 rounded-lg p-4">
+                                                  <div className="text-2xl font-bold text-gray-600">
+                                                      {summaryStats.totalQuestions}
+                                                  </div>
+                                                  <div className="text-sm text-gray-600 font-medium">Total Questions</div>
+                                              </div>
+                                              
+                                              <div className="bg-gray-50 rounded-lg p-4">
+                                                  <div className="text-2xl font-bold text-gray-600">
+                                                      {summaryStats.averageMark.toFixed(1)}
+                                                  </div>
+                                                  <div className="text-sm text-gray-600 font-medium">Average Mark</div>
+                                              </div>
+                                          </div>
 
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-sm text-gray-600">Manual Edits</span>
-                                                <span className="font-semibold text-yellow-700">{statistics?.flags?.reviewed || 0}</span>
-                                            </div>
-                                        </div>
+                                          {/* Additional Stats */}
+                                          <div className="space-y-3">
+                                              <div className="flex justify-between items-center">
+                                                  <span className="text-sm text-gray-600">Total Marks</span>
+                                                  <span className="font-semibold text-gray-900">{summaryStats.totalMarks}</span>
+                                              </div>
+                                              
+                                              <div className="flex justify-between items-center">
+                                                  <span className="text-sm text-gray-600">Average Confidence</span>
+                                                  <span className="font-semibold text-gray-900">{summaryStats.averageConfidence.toFixed(1)}%</span>
+                                              </div>
+                                              
+                                              <div className="flex justify-between items-center">
+                                                  <span className="text-sm text-gray-600">Categories Used</span>
+                                                  <span className="font-semibold text-gray-900">{summaryStats.uniqueCategories}</span>
+                                              </div>
 
-                                        {/* Mark Distribution */}
-                                        <div className="mt-6">
-                                            <h4 className="text-sm font-medium text-gray-700 mb-3">Mark Distribution</h4>
-                                            <div className="space-y-2">
-                                                {Object.entries(summaryStats.markRanges).map(([range, count]) => (
-                                                    <div key={range} className="flex justify-between items-center">
-                                                        <span className="text-sm text-gray-600">{range}</span>
-                                                        <div className="flex items-center">
-                                                            <span className="text-sm font-medium text-gray-900 mr-2">{count}</span>
-                                                            <div className="w-16 bg-gray-200 rounded-full h-2">
-                                                                <div 
-                                                                    className="bg-blue-600 h-2 rounded-full" 
-                                                                    style={{ width: `${(count / summaryStats.totalQuestions) * 100}%` }}
-                                                                ></div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
+                                              <div className="flex justify-between items-center">
+                                                  <span className="text-sm text-gray-600">Manual Edits</span>
+                                                  <span className="font-semibold text-yellow-700">{statistics?.flags?.reviewed || 0}</span>
+                                              </div>
+                                          </div>
 
-                                        {/* Session Date */}
-                                        {summaryStats.sessionDate && (
-                                            <div className="pt-4 border-t border-gray-200">
-                                                <div className="text-xs text-gray-500">
-                                                    Session Date: {new Date(summaryStats.sessionDate).toLocaleDateString()}
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <p className="text-gray-600">No summary data available.</p>
-                                )}
+                                          {/* Mark Distribution */}
+                                          <div className="mt-6">
+                                              <h4 className="text-sm font-medium text-gray-700 mb-3">Mark Distribution</h4>
+                                              <div className="space-y-2">
+                                                  {Object.entries(summaryStats.markRanges).map(([range, count]) => (
+                                                      <div key={range} className="flex justify-between items-center">
+                                                          <span className="text-sm text-gray-600">{range}</span>
+                                                          <div className="flex items-center">
+                                                              <span className="text-sm font-medium text-gray-900 mr-2">{count}</span>
+                                                              <div className="w-16 bg-gray-200 rounded-full h-2">
+                                                                  <div 
+                                                                      className="bg-blue-600 h-2 rounded-full" 
+                                                                      style={{ width: `${(count / summaryStats.totalQuestions) * 100}%` }}
+                                                                  ></div>
+                                                              </div>
+                                                          </div>
+                                                      </div>
+                                                  ))}
+                                              </div>
+                                          </div>
+
+                                          {/* Session Date */}
+                                          {summaryStats.sessionDate && (
+                                              <div className="pt-4 border-t border-gray-200">
+                                                  <div className="text-xs text-gray-500">
+                                                      Session Date: {new Date(summaryStats.sessionDate).toLocaleDateString()}
+                                                  </div>
+                                              </div>
+                                          )}
+                                      </div>
+                                  ) : (
+                                      <p className="text-gray-600">No summary data available.</p>
+                                  )
+                                }
                             </div>
                         </div>
                     </>

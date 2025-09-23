@@ -29,7 +29,7 @@ function Settings() {
 		<div className="flex items-center justify-center">
 		  <button
         onClick={() => setShowModal(true)}
-        className="absolute bottom-0 left-0 m-10 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+        className="absolute bottom-0 left-0 m-10 px-4 py-2 text-black rounded-lg bg-slate-200 hover:bg-slate-100"
 		  >
 			Settings
 		  </button>
