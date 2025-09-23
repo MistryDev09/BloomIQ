@@ -73,10 +73,12 @@ class dbCommunicator:
                 default_label = sorted_classifications[0]['label']
 
                 default_sensitivity = 0.85
-                if float(sorted_classifications[0]['score']) >= default_sensitivity:
-                    flag = 0 #confident
+                # Ensure flag is explicitly set based on confidence vs sensitivity
+                confidence_score = float(sorted_classifications[0]['score'])
+                if confidence_score >= default_sensitivity:
+                    flag = 0  # confident classification
                 else:
-                    flag = -1 #not confident
+                    flag = -1  # low confidence, needs review
 
 
                 one_question = {
@@ -179,14 +181,22 @@ class dbCommunicator:
             sorted_list_of_classifications = text_manager.generate_classifications(clean_text)
             new_label = sorted_list_of_classifications[0]['label']
 
+            # Set flag based on confidence like in create_bloom_document
+            default_sensitivity = 0.85
+            confidence_score = float(sorted_list_of_classifications[0]['score'])
+            if confidence_score >= default_sensitivity:
+                flag = 0  # confident classification
+            else:
+                flag = -1  # low confidence, needs review
+
             new_question = {
                 "_id": question_id,
                 "text": question_text,
                 "clean_text": clean_text,
                 "mark": mark,
-                "flag": -1,  # -1 = unclassified, 0 = classified, 1 = reviewed
-                "label": new_label,  # To be populated by classification service
-                "classifications": sorted_list_of_classifications  # To be populated by classification service
+                "flag": flag,  # -1 = low confidence, 0 = confident, 1 = manually edited
+                "label": new_label,
+                "classifications": sorted_list_of_classifications
             }
 
             # Add question to document and increment numQuestions

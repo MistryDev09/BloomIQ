@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PieChart, Pie, Cell, ResponsiveContainer, Legend } from 'recharts';
-import { BloomLevels } from './Home';
+import { useReactToPrint } from 'react-to-print';
 import { getProfiles } from '../components/Settings';
 import logo from '../assets/images/logo.PNG';
 
@@ -20,9 +20,9 @@ export function Analytics() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [profiles, setProfiles] = useState([]);
-    const [selectedProfile, setSelectedProfile] = useState('1st year');
-    const [selectedQuestion, setSelectedQuestion] = useState(null);
-    // add state for selected question with init = '[NONE]' and then 
+    const [selectedProfile, setSelectedProfile] = useState('1st year'); 
+
+    const printRef = useRef();
 
     useEffect(() => {
         // Load profiles from Settings
@@ -280,6 +280,56 @@ export function Analytics() {
 
     const radarData = calculateRadarData();
 
+    const handlePrint = useReactToPrint({
+        contentRef: printRef,
+        documentTitle: 'Session Analytics Summary',
+        removeAfterPrint: true,
+        pageStyle: `
+            @page {
+                size: A4;
+                margin: 15mm;
+                @top-left { content: ""; }
+                @top-center { content: ""; }
+                @top-right { content: ""; }
+                @bottom-left { content: ""; }
+                @bottom-center { content: ""; }
+                @bottom-right { content: ""; }
+            }
+            @media print {
+                body {
+                    -webkit-print-color-adjust: exact !important;
+                    color-adjust: exact !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                }
+                * {
+                    visibility: hidden;
+                }
+                .print-report, .print-report * {
+                    visibility: visible;
+                }
+                .print-report {
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                    width: 100%;
+                }
+                html, body {
+                    background: white !important;
+                    font-size: 12pt !important;
+                }
+                @page :first {
+                    margin-top: 15mm;
+                }
+                @page :left {
+                    margin: 15mm;
+                }
+                @page :right {
+                    margin: 15mm;
+                }
+            }
+        `
+    });
 
     // Handle category change for a specific question
     const handleCategoryChange = async (questionId, newCategory) => {
@@ -367,8 +417,18 @@ export function Analytics() {
             />
 
             <div className="max-w-7xl mx-auto">
-                <h1 className="text-3xl font-bold ml-22 text-gray-900 mb-10 mt-5">Analytics Dashboard</h1>
-
+                <div className="flex justify-between items-center mb-8">
+                    <h1 className="text-3xl font-bold ml-22 text-gray-900">Analytics Dashboard</h1>
+                    <button
+                        onClick={handlePrint}
+                        className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
+                    >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                        </svg>
+                        <span>Print/Export Report</span>
+                    </button>
+                </div>
 
                 {error && (
                     <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
@@ -532,9 +592,8 @@ export function Analytics() {
                                             </thead>
                                             <tbody className="divide-y divide-gray-200">
                                                 {sessionResults.map((result, idx) => {
-                                                    // result is a question object
                                                     // Debug log to see the result structure
-                                                    if (idx === 3) {
+                                                    if (idx === 0) {
                                                         console.log('🔍 First question structure:', result);
                                                         console.log('🔍 Flag value:', result.flag, 'Type:', typeof result.flag);
                                                     }
@@ -546,40 +605,25 @@ export function Analytics() {
 
                                                     // Mark as manually changed if:
                                                     // 1. We've tracked it as changed in this session, OR
-                                                    // 2. The backend flag indicates it was previously edited
+                                                    // 2. The backend flag indicates it was manually changed (flag === 1)
                                                     const sessionChanged = manuallyChangedQuestions.has(questionId);
                                                     const backendChanged = result.flag === 1;
                                                     const isManuallyChanged = sessionChanged || backendChanged;
 
-                                                    // Debug log for edited questions
-                                                    if (isManuallyChanged) {
-                                                        console.log('🏷️ Question marked as edited:', {
-                                                            questionId,
-                                                            questionIndex: idx,
-                                                            sessionChanged,
-                                                            backendChanged,
-                                                            flagValue: result.flag,
-                                                            label: result.label
-                                                        }); 
-                                                    }
                                                     return (
-                                                        <tr key={questionId} className={needsFlag ? 'bg-red-50' : ''} onClick={
-                                                            (e) => {
-                                                              setSelectedQuestion(selectedQuestion === questionId ? null : questionId);
-                                                              const parent = e.currentTarget.parentElement; // get parent holding questions
-                                                              Array.from(parent.children).forEach(child => {  // switch off the blue highlight for others
-                                                                if (child !== e.currentTarget)
-                                                                  child.classList.remove('bg-blue-50');
-                                                              });
-                                                              e.currentTarget.classList.toggle('bg-blue-50'); // toggle blue highlight
-                                                            }
-                                                        }>
+                                                        <tr key={questionId} className={needsFlag ? 'bg-red-50' : ''}>
                                                             <td className="px-4 py-2 text-sm text-gray-500">{idx + 1}</td>
                                                             <td className="px-4 py-2 text-sm text-gray-900 break-words max-w-[60ch]">
                                                                 <div className="flex items-center space-x-2">
                                                                     <span>{result.clean_text || result.text || '-'}</span>
                                                                     {needsFlag && (
-                                                                        <span className="text-red-500 text-xs">🚩</span>
+                                                                        <svg
+                                                                            className="w-4 h-4 text-red-500 flex-shrink-0"
+                                                                            fill="currentColor"
+                                                                            viewBox="0 0 20 20"
+                                                                        >
+                                                                            <path fillRule="evenodd" d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z" clipRule="evenodd" />
+                                                                        </svg>
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -591,8 +635,7 @@ export function Analytics() {
                                                                             name="Category"
                                                                             id={`category-${questionId}`}
                                                                             value={result.label || topClassification?.label || ""}
-                                                                            onChange={(e) => {handleCategoryChange(questionId, e.target.value)}}
-                                                                            onClick={(e) => e.stopPropagation()}
+                                                                            onChange={(e) => handleCategoryChange(questionId, e.target.value)}
                                                                             disabled={updatingQuestions.has(questionId)}
                                                                             className={`block w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                                                                                 updatingQuestions.has(questionId)
@@ -635,24 +678,13 @@ export function Analytics() {
                                     </div>
                                 )}
                             </div>
-                            {/* Session Summary or Individual Bloom Dist*/}
+                            {/* Session Summary */}
                             <div className="bg-white rounded-lg shadow p-6">
 
-                                <h3 className="text-xl font-semibold text-gray-900 mb-6">{selectedQuestion ? "Bloom Breakdown" : "Session Summary"}</h3>
-                                
-                                {selectedQuestion ? 
-                                  
+                                <h3 className="text-xl font-semibold text-gray-900 mb-6">Session Summary</h3>
 
-                                  <BloomLevels levels={questions.find(q => q._id === selectedQuestion)
-                                    .classifications.map(classification => ({
-                                      label: classification.label,
-                                      confidence_score: classification.score,
-                                      confidence_percentage: classification.score ? (classification.score * 100).toFixed(1) + '%' : '0%'
-                                  }))} />
-                                
-                                : 
-                                  summaryStats ? (
-                                      <div className="space-y-4">
+                                {summaryStats ? (
+                                    <div className="space-y-4">
                                           {/* Key Metrics */}
                                           <div className="grid grid-cols-2 gap-4">
                                               <div className="bg-gray-50 rounded-lg p-4">
@@ -723,10 +755,9 @@ export function Analytics() {
                                               </div>
                                           )}
                                       </div>
-                                  ) : (
-                                      <p className="text-gray-600">No summary data available.</p>
-                                  )
-                                }
+                                ) : (
+                                    <p className="text-gray-600">No summary data available.</p>
+                                )}
                             </div>
                         </div>
                     </>
@@ -738,6 +769,162 @@ export function Analytics() {
                         <p className="text-gray-600">There are no analysis sessions available. Create some analyses to see the dashboard.</p>
                     </div>
                 )}
+
+                {/* Hidden printable report */}
+                <div style={{ position: 'absolute', left: '-9999px', top: '-9999px', width: '210mm', minHeight: '297mm' }}>
+                    <div ref={printRef} className="print-report" style={{ padding: '10px', fontFamily: 'Arial, sans-serif', width: '100%', backgroundColor: '#fff', color: '#000' }}>
+                        {/* Header with logo and title */}
+                        <div style={{ marginBottom: '20px', borderBottom: '2px solid #ddd', paddingBottom: '15px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
+                                <img src={logo} alt="BloomIQ Logo" style={{ width: '70px', height: 'auto', marginRight: '15px' }} />
+                                <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 'bold', color: '#000', textAlign: 'center', flex: 1 }}>Session Analytics Report</h1>
+                            </div>
+                        </div>
+
+                        {/* Summary Statistics */}
+                        {summaryStats && (
+                            <div style={{ marginBottom: '20px' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '15px' }}>
+                                    <div style={{ textAlign: 'center', padding: '10px', backgroundColor: '#fff', border: '1px solid #ddd', borderRadius: '8px' }}>
+                                        <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#000' }}>{summaryStats.totalQuestions}</div>
+                                        <div style={{ fontSize: '11px', color: '#000' }}>Total Questions</div>
+                                    </div>
+                                    <div style={{ textAlign: 'center', padding: '10px', backgroundColor: '#fff', border: '1px solid #ddd', borderRadius: '8px' }}>
+                                        <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#000' }}>{summaryStats.totalMarks}</div>
+                                        <div style={{ fontSize: '11px', color: '#000' }}>Total Marks</div>
+                                    </div>
+                                    <div style={{ textAlign: 'center', padding: '10px', backgroundColor: '#fff', border: '1px solid #ddd', borderRadius: '8px' }}>
+                                        <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#000' }}>{summaryStats.averageMark.toFixed(1)}</div>
+                                        <div style={{ fontSize: '11px', color: '#000' }}>Average Mark</div>
+                                    </div>
+                                    <div style={{ textAlign: 'center', padding: '10px', backgroundColor: '#fff', border: '1px solid #ddd', borderRadius: '8px' }}>
+                                        <div style={{ fontSize: '18px', fontWeight: 'bold', color: '#000' }}>{summaryStats.averageConfidence.toFixed(1)}%</div>
+                                        <div style={{ fontSize: '11px', color: '#000' }}>Average Confidence</div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Charts Section */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '25px' }}>
+                            {/* Pie Chart */}
+                            {pieData && pieData.pie_chart_data && pieData.pie_chart_data.length > 0 && (
+                                <div style={{ width: '48%', textAlign: 'center' }}>
+                                    <h3 style={{ fontSize: '14px', marginBottom: '10px', color: '#000', fontWeight: 'bold' }}>Marks Distribution by Category</h3>
+                                    <div style={{ width: '100%', height: '280px' }}>
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <PieChart>
+                                                <Pie
+                                                    data={pieData.pie_chart_data}
+                                                    cx="50%"
+                                                    cy="50%"
+                                                    labelLine={false}
+                                                    label={({ percentage }) => `${percentage}%`}
+                                                    outerRadius={85}
+                                                    fill="#8884d8"
+                                                    dataKey="marks"
+                                                >
+                                                    {pieData.pie_chart_data.map((_, index) => (
+                                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                                    ))}
+                                                </Pie>
+                                                <Legend
+                                                    formatter={(value, entry) => entry.payload?.category ?? value}
+                                                />
+                                            </PieChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Radar Chart */}
+                            {radarData.length > 0 && (
+                                <div style={{ width: '48%', textAlign: 'center' }}>
+                                    <h3 style={{ fontSize: '14px', marginBottom: '10px', color: '#000', fontWeight: 'bold' }}>Actual vs Target Distribution</h3>
+                                    <div style={{ width: '100%', height: '280px' }}>
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                                                <PolarGrid />
+                                                <PolarAngleAxis dataKey="category" />
+                                                <Radar
+                                                    name="Actual"
+                                                    dataKey="actual"
+                                                    stroke="#10B981"
+                                                    fill="#10B981"
+                                                    fillOpacity={0.3}
+                                                    strokeWidth={2}
+                                                />
+                                                <Radar
+                                                    name={`Target (${selectedProfile})`}
+                                                    dataKey="target"
+                                                    stroke="#3B82F6"
+                                                    fill="#3B82F6"
+                                                    fillOpacity={0.1}
+                                                    strokeWidth={2}
+                                                    strokeDasharray="5 5"
+                                                />
+                                                <Legend />
+                                            </RadarChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Questions List */}
+                        {sessionResults.length > 0 && (
+                            <div>
+                                <h2 style={{ fontSize: '16px', marginBottom: '12px', color: '#000', fontWeight: 'bold' }}>Question Details</h2>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px', color: '#000' }}>
+                                    <thead>
+                                        <tr style={{ backgroundColor: '#f0f0f0' }}>
+                                            <th style={{ border: '1px solid #000', padding: '6px', textAlign: 'left', color: '#000', fontWeight: 'bold', width: '35px' }}>#</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px', textAlign: 'left', color: '#000', fontWeight: 'bold' }}>Question Text</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px', textAlign: 'left', color: '#000', fontWeight: 'bold', width: '50px' }}>Mark</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px', textAlign: 'left', color: '#000', fontWeight: 'bold', width: '90px' }}>Category</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px', textAlign: 'left', color: '#000', fontWeight: 'bold', width: '70px' }}>Confidence</th>
+                                            <th style={{ border: '1px solid #000', padding: '6px', textAlign: 'left', color: '#000', fontWeight: 'bold', width: '60px' }}>Edited</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {sessionResults.map((result, idx) => {
+                                            const topClassification = result?.classifications && result.classifications[0];
+                                            const confidence = topClassification ? topClassification.score * 100 : 0;
+                                            const questionId = result?._id || idx;
+                                            const sessionChanged = manuallyChangedQuestions.has(questionId);
+                                            const backendChanged = result.flag === 1;
+                                            const isManuallyChanged = sessionChanged || backendChanged;
+
+                                            return (
+                                                <tr key={questionId}>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', color: '#000' }}>{idx + 1}</td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', color: '#000', wordWrap: 'break-word', lineHeight: '1.2' }}>
+                                                        {result.clean_text || result.text || '-'}
+                                                    </td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', color: '#000' }}>{result.mark ?? '-'}</td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', color: '#000' }}>
+                                                        {result.label || topClassification?.label || '-'}
+                                                    </td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', color: '#000' }}>
+                                                        {topClassification ? `${confidence.toFixed(1)}%` : '-'}
+                                                    </td>
+                                                    <td style={{ border: '1px solid #000', padding: '6px', color: '#000' }}>
+                                                        {isManuallyChanged ? 'Yes' : 'No'}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+
+                        {/* Footer */}
+                        <div style={{ marginTop: '20px', paddingTop: '15px', borderTop: '1px solid #000', textAlign: 'center', fontSize: '9px', color: '#000' }}>
+                            Generated on {new Date().toLocaleDateString()} | BloomIQ Analytics Report
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );
