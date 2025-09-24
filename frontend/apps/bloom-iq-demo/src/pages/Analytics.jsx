@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PieChart, Pie, Cell, ResponsiveContainer, Legend } from 'recharts';
 import { useReactToPrint } from 'react-to-print';
 import { getProfiles } from '../components/Settings';
+import { BloomLevels } from './Home';
 import logo from '../assets/images/logo.PNG';
 
 const COLORS = [
@@ -20,7 +21,10 @@ export function Analytics() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [profiles, setProfiles] = useState([]);
-    const [selectedProfile, setSelectedProfile] = useState('1st year'); 
+    const [selectedProfile, setSelectedProfile] = useState('1st year');
+    const [selectedQuestion, setSelectedQuestion] = useState(null);
+    // add state for selected question with init = '[NONE]' and then 
+
 
     const printRef = useRef();
 
@@ -418,7 +422,7 @@ export function Analytics() {
 
             <div className="max-w-7xl mx-auto">
                 <div className="flex justify-between items-center mb-8">
-                    <h1 className="text-3xl font-bold ml-22 text-gray-900">Analytics Dashboard</h1>
+                    <h1 className="text-3xl font-bold ml-22 text-gray-900 mb-10 mt-5">Analytics Dashboard</h1>
                     <button
                         onClick={handlePrint}
                         className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center space-x-2 transition-colors"
@@ -611,19 +615,23 @@ export function Analytics() {
                                                     const isManuallyChanged = sessionChanged || backendChanged;
 
                                                     return (
-                                                        <tr key={questionId} className={needsFlag ? 'bg-red-50' : ''}>
+                                                            <tr key={questionId} className={needsFlag ? 'bg-red-50' : ''} onClick={
+                                                                (e) => {
+                                                                    setSelectedQuestion(selectedQuestion === questionId ? null : questionId);
+                                                                    const parent = e.currentTarget.parentElement; // get parent holding questions
+                                                                    Array.from(parent.children).forEach(child => {  // switch off the blue highlight for others
+                                                                        if (child !== e.currentTarget)
+                                                                            child.classList.remove('bg-blue-50');
+                                                                    });
+                                                                    e.currentTarget.classList.toggle('bg-blue-50'); // toggle blue highlight
+                                                                }
+                                                            }>
                                                             <td className="px-4 py-2 text-sm text-gray-500">{idx + 1}</td>
                                                             <td className="px-4 py-2 text-sm text-gray-900 break-words max-w-[60ch]">
                                                                 <div className="flex items-center space-x-2">
                                                                     <span>{result.clean_text || result.text || '-'}</span>
                                                                     {needsFlag && (
-                                                                        <svg
-                                                                            className="w-4 h-4 text-red-500 flex-shrink-0"
-                                                                            fill="currentColor"
-                                                                            viewBox="0 0 20 20"
-                                                                        >
-                                                                            <path fillRule="evenodd" d="M3 6a3 3 0 013-3h10a1 1 0 01.8 1.6L14.25 8l2.55 3.4A1 1 0 0116 13H6a1 1 0 00-1 1v3a1 1 0 11-2 0V6z" clipRule="evenodd" />
-                                                                        </svg>
+                                                                      <span className="text-red-500 text-xs">🚩</span> 
                                                                     )}
                                                                 </div>
                                                             </td>
@@ -635,7 +643,8 @@ export function Analytics() {
                                                                             name="Category"
                                                                             id={`category-${questionId}`}
                                                                             value={result.label || topClassification?.label || ""}
-                                                                            onChange={(e) => handleCategoryChange(questionId, e.target.value)}
+                                                                            onChange={(e) => {handleCategoryChange(questionId, e.target.value)}}
+                                                                            onClick={(e) => e.stopPropagation()}
                                                                             disabled={updatingQuestions.has(questionId)}
                                                                             className={`block w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                                                                                 updatingQuestions.has(questionId)
@@ -681,10 +690,21 @@ export function Analytics() {
                             {/* Session Summary */}
                             <div className="bg-white rounded-lg shadow p-6">
 
-                                <h3 className="text-xl font-semibold text-gray-900 mb-6">Session Summary</h3>
+                               <h3 className="text-xl font-semibold text-gray-900 mb-6">{selectedQuestion ? "Bloom Breakdown" : "Session Summary"}</h3> 
 
-                                {summaryStats ? (
-                                    <div className="space-y-4">
+                               {selectedQuestion ? 
+                                  
+
+                                  <BloomLevels levels={questions.find(q => q._id === selectedQuestion)
+                                    .classifications.map(classification => ({
+                                      label: classification.label,
+                                      confidence_score: classification.score,
+                                      confidence_percentage: classification.score ? (classification.score * 100).toFixed(1) + '%' : '0%'
+                                  }))} />
+                                
+                                : 
+                                  summaryStats ? (
+                                      <div className="space-y-4">
                                           {/* Key Metrics */}
                                           <div className="grid grid-cols-2 gap-4">
                                               <div className="bg-gray-50 rounded-lg p-4">
@@ -755,9 +775,11 @@ export function Analytics() {
                                               </div>
                                           )}
                                       </div>
-                                ) : (
-                                    <p className="text-gray-600">No summary data available.</p>
-                                )}
+                                  ) : (
+                                      <p className="text-gray-600">No summary data available.</p>
+                                  )
+                                }
+ 
                             </div>
                         </div>
                     </>
