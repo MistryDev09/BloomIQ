@@ -1,215 +1,185 @@
-import {useState, useEffect} from 'react'
-
+import { useState, useEffect } from 'react'
 import { Mock_Presets } from '../data';
 
 function Settings() {
-
   const [presets, setPresets] = useState(Mock_Presets);
   const [successMessage, setSuccessMessage] = useState('');
+  const [showModal, setShowModal] = useState(false);
 
-	const [showModal, setShowModal] = useState(false);
-
-  // Load presets from localStorage on component mount
   useEffect(() => {
     const savedPresets = localStorage.getItem('bloomiq_profiles');
     if (savedPresets) {
       try {
-        const parsedPresets = JSON.parse(savedPresets);
-        setPresets(parsedPresets);
-      } catch (error) {
-        console.error('Error parsing saved presets:', error);
-        // Use default presets if parsing fails
+        setPresets(JSON.parse(savedPresets));
+      } catch {
         setPresets(Mock_Presets);
       }
     }
   }, []);
 
-  // TO-DO: Add image to settings button
-	  return (
-		<div className="flex items-center justify-center">
-		  <button
+  return (
+    <div className="flex items-center justify-center">
+      <button
         onClick={() => setShowModal(true)}
-        className="absolute bottom-0 left-0 m-10 px-4 py-2 text-black rounded-lg bg-slate-200 hover:bg-slate-100"
-		  >
-			Settings
-		  </button>
+        className="absolute bottom-0 left-0 m-10 px-5 py-2 rounded-lg bg-slate-200 text-gray-900 font-medium hover:bg-slate-100 transition"
+      >
+        Settings
+      </button>
 
-		  {showModal && (
-			<div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-			  <div className="bg-white rounded-xl shadow-lg p-6 w-4/5 max-w-4xl relative max-h-[90vh] overflow-y-auto">
+      {showModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl shadow-xl p-8 w-11/12 max-w-5xl max-h-[90vh] overflow-y-auto relative">
+            
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Bloom Profiles</h2>
+            <p className="mb-6 text-gray-600 text-sm">
+              Set target percentages for each Bloom’s taxonomy level. Profiles are available in Analytics for comparison.
+            </p>
 
-          <h2 className="text-xl font-semibold mb-4">Bloom Taxonomy Profiles</h2>
+            <Table presets={presets} setPresets={setPresets} />
 
-          <p className="mb-6 text-gray-600">Set target percentages for each Bloom's taxonomy level. These profiles will be available in the Analytics page for comparison.</p>
+            {successMessage && (
+              <div className="mt-6 p-3 rounded-lg border border-green-200 bg-green-50 text-green-700 text-sm">
+                {successMessage}
+              </div>
+            )}
 
-          <Table presets={presets} setPresets={setPresets}></Table>
-
-          {successMessage && (
-            <div className="mt-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded">
-              {successMessage}
-            </div>
-          )}
-
-          <div className="flex justify-between mt-6">
-            <button
-              onClick={() => setShowModal(false)}
-              className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
-            >
-              Close
-            </button>
-            <div className="space-x-2">
+            <div className="flex justify-end gap-3 mt-8">
+              <button
+                onClick={() => setShowModal(false)}
+                className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-medium hover:bg-gray-200 transition"
+              >
+                Close
+              </button>
               <button
                 onClick={() => resetToDefaults(setPresets)}
-                className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700"
+                className="px-4 py-2 rounded-lg bg-orange-500 text-white font-medium hover:bg-orange-600 transition"
               >
-                Reset to Defaults
+                Reset
               </button>
               <button
                 onClick={() => applyPresets(presets, setSuccessMessage)}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 transition"
               >
-                Save Profiles
+                Save
               </button>
             </div>
           </div>
-			  </div>
-			</div>
-		  )}
-		</div>
-	  );
-
+        </div>
+      )}
+    </div>
+  );
 }
 
-export function Table({presets, setPresets}) {
+export function Table({ presets, setPresets }) {
+  const levels = ["Remember", "Understand", "Apply", "Analyze", "Evaluate", "Create"];
 
-  const levels = ["Remember", "Understand", "Apply", "Analyze", "Evaluate", "Create"]
-
-  // Calculate column totals for validation
-  const getColumnTotal = (preset) => {
-    return Object.values(preset.targets).reduce((sum, value) => sum + (value || 0), 0);
-  };
+  const getColumnTotal = (preset) =>
+    Object.values(preset.targets).reduce((sum, value) => sum + (value || 0), 0);
 
   return (
+    <div className="overflow-x-auto rounded-lg border border-gray-200">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="bg-gray-50">
+            <th className="px-4 py-3 text-left font-semibold text-gray-700">Level</th>
+            {presets.map((c) => (
+              <th key={c.label} className="px-4 py-3 text-center font-semibold text-gray-700">
+                <div>{c.label}</div>
+                <div
+                  className={`text-xs ${
+                    getColumnTotal(c) === 100 ? 'text-green-600' : 'text-red-600'
+                  }`}
+                >
+                  {getColumnTotal(c)}%
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {levels.map((l) => (
+            <tr key={l} className="odd:bg-white even:bg-gray-50">
+              <th className="px-4 py-3 text-left font-medium text-gray-700">{l}</th>
+              {presets.map((r) => (
+                <td key={r.label + " " + l} className="px-4 py-3 text-center">
+                  <div className="flex items-center justify-center">
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={r.targets[l] || 0}
+                      onChange={(e) =>
+                        handleInputChange(
+                          presets,
+                          setPresets,
+                          r.label,
+                          l,
+                          parseInt(e.target.value, 10) || 0
+                        )
+                      }
+                      className="w-16 text-center py-1.5 px-2 border border-gray-300 rounded-md bg-white text-gray-900 font-medium focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                    />
+                    <span className="ml-1 text-gray-500">%</span>
+                  </div>
+                </td>
+              ))}
+            </tr>
+          ))}
 
-  <div className="overflow-x-auto">
-    <table className="table-auto border-collapse w-full">
-      <thead>
-        <tr>
-          <th className="font-semibold bg-gray-100 px-4 py-3 border text-left">Level</th>
-          { presets.map(c => (
-            <th className="font-semibold bg-gray-100 px-4 py-3 border text-center" key={c.label}>
-              <div className="mb-1">{c.label}</div>
-              <div className={`text-xs ${
-                getColumnTotal(c) === 100 ? 'text-green-600' : 'text-red-600'
-              }`}>
-                Total: {getColumnTotal(c)}%
-              </div>
-            </th>
-          )) }
-        </tr>
-      </thead>
-      <tbody>
-        {levels.map(l => (
-          <tr key={l}>
-            <th className="font-semibold bg-gray-50 px-4 py-3 text-left border">{l}</th>
-            {presets.map(r => (
-              <td className="border px-4 py-3 text-center" key={r.label+" "+l}>
-                <input
-                  value={r.targets[l] || 0}
-                  type='number'
-                  min="0"
-                  max="100"
-                  className='w-16 text-center py-2 px-2 border border-gray-400 rounded bg-white text-gray-900 font-medium focus:border-blue-500 focus:ring-2 focus:ring-blue-200'
-                  onChange={(e) => {handleInputChange(presets, setPresets, r.label, l, parseInt(e.target.value, 10) || 0)}}
-                />
-                <span className="text-xs text-gray-500 ml-1">%</span>
+          <tr className="bg-gray-100 font-semibold">
+            <th className="px-4 py-3 text-left text-gray-700">Total</th>
+            {presets.map((preset) => (
+              <td
+                key={preset.label + "_total"}
+                className={`px-4 py-3 text-center ${
+                  getColumnTotal(preset) === 100 ? 'text-green-600' : 'text-red-600'
+                }`}
+              >
+                {getColumnTotal(preset)}%
               </td>
             ))}
           </tr>
-        ))}
-
-        {/* Total row */}
-        <tr className="bg-gray-100 font-semibold">
-          <th className="px-4 py-3 text-left border">Total</th>
-          {presets.map(preset => (
-            <td className={`px-4 py-3 text-center border font-semibold ${
-              getColumnTotal(preset) === 100 ? 'text-green-600' : 'text-red-600'
-            }`} key={preset.label+"_total"}>
-              {getColumnTotal(preset)}%
-            </td>
-          ))}
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  )
-
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 function handleInputChange(presets, setPresets, colLabel, levelLabel, value) {
-  // Ensure value is between 0 and 100
   const clampedValue = Math.max(0, Math.min(100, value));
-
-  const updatedPresets = presets.map((item) => {
-    if (item.label === colLabel) {
-      return {
-        ...item,
-        targets: {
-          ...item.targets,
-          [levelLabel]: clampedValue,
-        },
-      };
-    }
-    return item;
-  });
-
+  const updatedPresets = presets.map((item) =>
+    item.label === colLabel
+      ? { ...item, targets: { ...item.targets, [levelLabel]: clampedValue } }
+      : item
+  );
   setPresets(updatedPresets);
 }
 
 function applyPresets(presets, setSuccessMessage) {
-  try {
-    // Validate that all profiles have totals of 100%
-    const invalidProfiles = presets.filter(preset => {
-      const total = Object.values(preset.targets).reduce((sum, value) => sum + (value || 0), 0);
-      return total !== 100;
-    });
-
-    if (invalidProfiles.length > 0) {
-      alert(`Warning: The following profiles don't total 100%: ${invalidProfiles.map(p => p.label).join(', ')}. Please adjust the values.`);
-      return;
-    }
-
-    // Store in localStorage
-    localStorage.setItem('bloomiq_profiles', JSON.stringify(presets));
-
-    setSuccessMessage('Profiles saved successfully!');
-
-    // Clear success message after 3 seconds
-    setTimeout(() => {
-      setSuccessMessage('');
-    }, 3000);
-
-    console.log('Profiles saved to localStorage:', presets);
-  } catch (error) {
-    console.error('Error saving presets:', error);
-    alert('Error saving profiles. Please try again.');
+  const invalid = presets.filter(
+    (p) => Object.values(p.targets).reduce((sum, v) => sum + (v || 0), 0) !== 100
+  );
+  if (invalid.length > 0) {
+    alert(`Profiles not valid: ${invalid.map((p) => p.label).join(', ')}`);
+    return;
   }
+  localStorage.setItem('bloomiq_profiles', JSON.stringify(presets));
+  setSuccessMessage('Profiles saved successfully!');
+  setTimeout(() => setSuccessMessage(''), 3000);
 }
 
 function resetToDefaults(setPresets) {
-  if (confirm('Are you sure you want to reset all profiles to default values? This will overwrite your current settings.')) {
+  if (confirm('Reset all profiles to default values?')) {
     setPresets(Mock_Presets);
   }
 }
 
-// Export function to get profiles for use in other components
 export function getProfiles() {
-  const savedPresets = localStorage.getItem('bloomiq_profiles');
-  if (savedPresets) {
+  const saved = localStorage.getItem('bloomiq_profiles');
+  if (saved) {
     try {
-      return JSON.parse(savedPresets);
-    } catch (error) {
-      console.error('Error parsing saved presets:', error);
+      return JSON.parse(saved);
+    } catch {
       return Mock_Presets;
     }
   }

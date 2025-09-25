@@ -13,9 +13,12 @@ export function Home() {
         <img className='absolute top-4 left-4' src={logo} width="10%"></img>
 
         <div className="flex flex-col items-center w-full h-screen">
-        <TextBox setIsBloomed={setIsBloomed} setLevels={setLevels}></TextBox>
+          <h2 className={`text-2xl text-black transition-all duration-500 ease-in-out ${isBloomed ? 'mt-10' : 'mt-35'}`}>
+            Welcome back...</h2>
+          <h2 className="text-2xl text-black">how shall we get started today?</h2>
+          <TextBox setIsBloomed={setIsBloomed} setLevels={setLevels}></TextBox>
 
-        {isBloomed ? <div className="w-2/3"><BloomLevels levels={levels}></BloomLevels></div> : <SessionBox></SessionBox>}
+          {isBloomed ? <div className="w-2/3"><BloomLevels levels={levels}></BloomLevels></div> : <SessionBox></SessionBox>}
         </div>
 
         <Settings></Settings>
@@ -148,7 +151,7 @@ function TextBox({ setIsBloomed, setLevels }) {
   }
 
   return (
-    <form className='w-1/3 p-10 mt-45 bg-slate-100 text-black rounded-lg' onSubmit={handleSubmit}>
+    <form className='w-2/5 p-10 mt-10 bg-slate-100 text-black rounded-lg' onSubmit={handleSubmit}>
       <div className='w-full'>
         {/* Hidden file input */}
         <input
@@ -160,7 +163,7 @@ function TextBox({ setIsBloomed, setLevels }) {
         />
         
         <textarea
-          className="w-full p-2 resize-none bg-white border-gray-300 rounded focus:outline-none focus:border-orange-400"
+          className="w-full p-2 resize-none bg-slate-100 border-gray-300 rounded focus:outline-none focus:border-orange-400"
           value={text}
           rows={3}
           onChange={(e) => {
@@ -392,7 +395,7 @@ function SessionBox() {
 
   if (loading) {
     return (
-      <div className='w-2/3 m-5 flex flex-col items-center bg-orange-200 rounded-lg'>
+      <div className='w-2/3 m-5 flex flex-col items-center bg-orange-50 rounded-lg'>
         <div className="w-full p-4">
           <h3 className="text-lg font-semibold mb-4 text-center">Previous Sessions</h3>
           <div className="text-center p-4">
@@ -424,7 +427,7 @@ function SessionBox() {
   }
 
   return (
-    <div className='w-2/3 m-5 flex flex-col items-center bg-white rounded-lg'>
+    <div className='w-2/3 m-5 flex flex-col items-center bg-white rounded-lg overflow-y-auto'>
       <div className="w-full p-6">
         <h3 className="text-lg font-semibold mb-6 text-black text-center">Previous Sessions</h3>
 

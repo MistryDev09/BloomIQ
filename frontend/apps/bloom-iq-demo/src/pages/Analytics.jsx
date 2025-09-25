@@ -23,7 +23,7 @@ export function Analytics() {
     const [profiles, setProfiles] = useState([]);
     const [selectedProfile, setSelectedProfile] = useState('1st year');
     const [selectedQuestion, setSelectedQuestion] = useState(null);
-    // add state for selected question with init = '[NONE]' and then 
+    const [questionPercentages, setQuestionPercentages] = useState({});
 
 
     const printRef = useRef();
@@ -49,6 +49,28 @@ export function Analytics() {
             fetchMostRecentSession();
         }
     }, [searchParams]);
+
+
+    const bringBackSummaryRef = useRef(null);
+
+    useEffect(() => {
+
+      const handleClickOutside = (event) => {
+        
+        if (bringBackSummaryRef.current && !bringBackSummaryRef.current.contains(event.target)) {
+
+          setSelectedQuestion(null);
+
+        }
+      };
+
+      document.addEventListener('mousedown', handleClickOutside);
+      
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }, [selectedQuestion]);
+
 
     const fetchMostRecentSession = async () => {
         setLoading(true);
@@ -453,7 +475,7 @@ export function Analytics() {
                             {pieData && pieData.pie_chart_data && pieData.pie_chart_data.length > 0 && (
                                 <div className="bg-white rounded-lg shadow p-6">
                                     <h3 className="text-xl font-semibold text-gray-900 mb-6">Marks Distribution by Category</h3>
-                                    <ResponsiveContainer width="100%" height={400}>
+                                    <ResponsiveContainer width="100%" height={300}>
                                         <PieChart>
                                             <Pie
                                                 data={pieData.pie_chart_data}
@@ -461,7 +483,7 @@ export function Analytics() {
                                                 cy="50%"
                                                 labelLine={false}
                                                 label={({ percentage }) => `${percentage}%`}
-                                                outerRadius={120}
+                                                outerRadius={80}
                                                 fill="#8884d8"
                                                 dataKey="marks"
                                             >
@@ -486,9 +508,12 @@ export function Analytics() {
                                 
                                 {radarData.length > 0 ? (
                                     <ResponsiveContainer width="100%" height={300}>
-                                        <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                                        <RadarChart cx="50%" cy="40%" outerRadius="70%" data={radarData}>
                                             <PolarGrid />
-                                            <PolarAngleAxis dataKey="category" className="text-xs" />
+                                            <PolarAngleAxis dataKey="category" tickFormatter={(category) => {
+                                              const item = radarData.find(d => d.category === category);
+                                              return `${category} (${item?.actual ?? 0}%)`;
+                                            }} />
                                             <Radar
                                                 name="Actual"
                                                 dataKey="actual"
@@ -521,7 +546,7 @@ export function Analytics() {
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
                             {/* Sensitivity Slider */}
                             <div className="bg-white rounded-lg shadow p-6 lg:col-span-2">
-                                <div className="flex items-center justify-between mb-4">
+                                <div className="flex items-center justify-between ">
                                     <h3 className="text-xl font-semibold text-gray-900">Confidence Sensitivity</h3>
                                     <div className="flex items-center space-x-2">
                                         <span className="text-sm text-gray-600">Threshold:</span>
@@ -564,26 +589,26 @@ export function Analytics() {
                                 </select>
 
                                 {/* Show current profile targets */}
-                                <div className="mt-3 text-sm text-gray-600">
+                                {/* <div className="mt-3 text-sm text-gray-600">
                                     <p className="font-medium mb-1">Target Distribution:</p>
                                     {Object.entries(getTargetPercentages()).map(([category, percentage]) => (
                                         <span key={category} className="inline-block mr-3 mb-1">
                                             {category}: {percentage}%
                                         </span>
                                     ))}
-                                </div>
+                                </div> */}
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
                             {/* Question Breakdown */}
-                            <div className="bg-white rounded-lg shadow p-6 lg:col-span-2">
+                            <div className="max-h h-[calc(100vh-120px)] overflow-y-auto bg-white rounded-lg shadow p-6 lg:col-span-2">
                                 <h3 className="text-xl font-semibold text-gray-900 mb-6">Question Breakdown</h3>
 
                                 {sessionResults.length === 0 ? (
                                     <p className="text-gray-600">No questions available for this session.</p>
                                 ) : (
-                                    <div className="overflow-x-auto">
+                                    <div className="overflow-x-auto" ref={bringBackSummaryRef}>
                                         <table className="min-w-full divide-y divide-gray-200">
                                             <thead className="bg-gray-50">
                                                 <tr>
@@ -606,6 +631,8 @@ export function Analytics() {
                                                     const confidence = topClassification ? topClassification.score * 100 : 0;
                                                     const needsFlag = confidence < sensitivity;
                                                     const questionId = result?._id || idx;
+                                                    const defaultPercent = topClassification ? (topClassification.score * 100).toFixed(1) : '0.0';
+                                                    const currentPercent = questionPercentages[questionId] ?? defaultPercent;
 
                                                     // Mark as manually changed if:
                                                     // 1. We've tracked it as changed in this session, OR
@@ -615,15 +642,9 @@ export function Analytics() {
                                                     const isManuallyChanged = sessionChanged || backendChanged;
 
                                                     return (
-                                                            <tr key={questionId} className={needsFlag ? 'bg-red-50' : ''} onClick={
+                                                            <tr key={questionId} className={needsFlag ? 'bg-red-50' : '' + selectedQuestion == questionId ? 'bg-blue-50' : ''} onClick={
                                                                 (e) => {
-                                                                    setSelectedQuestion(selectedQuestion === questionId ? null : questionId);
-                                                                    const parent = e.currentTarget.parentElement; // get parent holding questions
-                                                                    Array.from(parent.children).forEach(child => {  // switch off the blue highlight for others
-                                                                        if (child !== e.currentTarget)
-                                                                            child.classList.remove('bg-blue-50');
-                                                                    });
-                                                                    e.currentTarget.classList.toggle('bg-blue-50'); // toggle blue highlight
+                                                                  setSelectedQuestion(selectedQuestion == questionId ? null : questionId)
                                                                 }
                                                             }>
                                                             <td className="px-4 py-2 text-sm text-gray-500">{idx + 1}</td>
@@ -643,7 +664,13 @@ export function Analytics() {
                                                                             name="Category"
                                                                             id={`category-${questionId}`}
                                                                             value={result.label || topClassification?.label || ""}
-                                                                            onChange={(e) => {handleCategoryChange(questionId, e.target.value)}}
+                                                                            onChange={(e) => {
+                                                                              const newPercent = result.classifications.find(c => c.label === e.target.value)?.score * 100 || '0.0';
+                                                                              setQuestionPercentages(prev => ({
+                                                                                  ...prev,
+                                                                                  [questionId]: newPercent.toFixed(1)
+                                                                              }));
+                                                                              handleCategoryChange(questionId, e.target.value)}}
                                                                             onClick={(e) => e.stopPropagation()}
                                                                             disabled={updatingQuestions.has(questionId)}
                                                                             className={`block w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
@@ -676,7 +703,8 @@ export function Analytics() {
 
                                                             <td className="px-4 py-2 text-sm text-gray-600">
                                                                 <span className={needsFlag ? 'text-red-600 font-medium' : ''}>
-                                                                    {topClassification ? `${confidence.toFixed(1)}%` : '-'}
+                                                                    {/* {topClassification ? `${confidence.toFixed(1)}%` : '-'} */}
+                                                                    {currentPercent}%
                                                                 </span>
                                                             </td>
                                                         </tr>
@@ -699,7 +727,7 @@ export function Analytics() {
                                     .classifications.map(classification => ({
                                       label: classification.label,
                                       confidence_score: classification.score,
-                                      confidence_percentage: classification.score ? (classification.score * 100).toFixed(1) + '%' : '0%'
+                                      confidence_percentage: classification.score ? (classification.score * 100).toFixed(1) : '0%'
                                   }))} />
                                 
                                 : 
@@ -833,7 +861,7 @@ export function Analytics() {
                             {pieData && pieData.pie_chart_data && pieData.pie_chart_data.length > 0 && (
                                 <div style={{ width: '48%', textAlign: 'center' }}>
                                     <h3 style={{ fontSize: '14px', marginBottom: '10px', color: '#000', fontWeight: 'bold' }}>Marks Distribution by Category</h3>
-                                    <div style={{ width: '100%', height: '280px' }}>
+                                    <div style={{ width: '100%', height: '300px' }}>
                                         <ResponsiveContainer width="100%" height="100%">
                                             <PieChart>
                                                 <Pie
