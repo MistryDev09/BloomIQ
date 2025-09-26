@@ -5,10 +5,6 @@ from DBcomunicator import dbCommunicator
 from text_Manager import text_Manager
 from Stats_Manager import StatsManager
 
-from pymongo import MongoClient
-import torch
-from transformers import pipeline
-import os
 
 """ STARTING MONGO SERVER
 brew services start mongodb/brew/mongodb-community

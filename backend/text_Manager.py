@@ -23,15 +23,24 @@ class text_Manager:
             tuple[str, Optional[int]]: (clean_text, mark_value)
         """
 
-        pattern = r'\s*\[(\d+)\]\s*$'
-        match = re.search(pattern, text)
+        # Pattern to match question numbering at the beginning (e.g., "a)", "1.", "2)", "i.", etc.)
+        question_number_pattern = r'^\s*[a-zA-Z0-9]+[.)]\s*'
 
-        if match:
-            mark = int(match.group(1))
-            clean_text = re.sub(pattern, '', text).strip()
-            return clean_text, mark
-        else:
-            return text.strip(), None
+        # Pattern to match mark at the end (e.g., "[1]", "[78]", etc.)
+        mark_pattern = r'\s*\[(\d+)\]\s*$'
+
+        # Extract mark
+        mark_match = re.search(mark_pattern, text)
+        mark = int(mark_match.group(1)) if mark_match else None
+
+        # Remove mark from text
+        clean_text = re.sub(mark_pattern, '', text)
+
+        # Remove question numbering from the beginning
+        clean_text = re.sub(question_number_pattern, '', clean_text)
+
+        #return cleaned text without whitespace and mark
+        return clean_text.strip(), mark
 
     @staticmethod
     def generate_classifications(clean_text: str):
