@@ -104,7 +104,7 @@ export function PdfHighlighterApp() {
         addHighlight({
           content: pendingSelection.content,
           position: pendingSelection.position,
-          comment: { text: "" }
+          comment: { text: "Manual" }
         });
         pendingSelection.hideTipAndSelection();
         setPendingSelection(null);
