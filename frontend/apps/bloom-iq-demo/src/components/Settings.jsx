@@ -71,7 +71,7 @@ function Settings() {
 }
 
 export function Table({ presets, setPresets }) {
-  const levels = ["Remember", "Understand", "Apply", "Analyze", "Evaluate", "Create"];
+  const levels = ["Remember", "Understand", "Apply", "Analyse", "Evaluate", "Create"];
 
   const getColumnTotal = (preset) =>
     Object.values(preset.targets).reduce((sum, value) => sum + (value || 0), 0);
