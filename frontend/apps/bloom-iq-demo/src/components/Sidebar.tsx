@@ -6,6 +6,7 @@ interface Props {
   highlights: Array<IHighlight>;
   resetHighlights: () => void;
   removeHighlight: (highlightId: string) => void; // New prop for removing individual highlights
+    pdfName: string; // new prop for PDF name
 }
 
 
@@ -17,6 +18,7 @@ export function Sidebar({
   highlights,
   resetHighlights,
   removeHighlight, // Accept the new prop
+                            pdfName, // Accept the new prop
 }: Props) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const navigate = useNavigate();
@@ -55,7 +57,7 @@ export function Sidebar({
 
     console.log('🚀 Making request to backend...');
     const requestBody = {
-      document_name: `PDF Analysis ${new Date().toLocaleString()}`,
+      document_name: pdfName, // Use the passed pdfName prop
       questions: highlightTexts
     };
     console.log('📤 Request body:', requestBody);

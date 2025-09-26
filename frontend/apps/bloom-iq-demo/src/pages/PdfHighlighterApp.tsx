@@ -48,6 +48,7 @@ let PRIMARY_PDF_URL = myfile;
 export function PdfHighlighterApp() {
   const location = useLocation();
   const searchParams = new URLSearchParams(document.location.search);
+  const fileName = location.state?.fileName || 'document.pdf'; // Filename for Sessions
 
   // Check if PDF data was passed via navigation state from Home.jsx
   const pdfFromState = location.state?.pdfURL;
@@ -183,6 +184,7 @@ export function PdfHighlighterApp() {
     );
   };
 
+
 return (
     <div className="App" style={{ display: "flex", height: "100vh" }}>
       {/* Navigation bar */}
@@ -200,6 +202,7 @@ return (
         highlights={highlights}
         resetHighlights={resetHighlights}
         removeHighlight={removeHighlight}
+        pdfName={fileName}
       />
       <div
         style={{

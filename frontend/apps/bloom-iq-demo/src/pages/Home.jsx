@@ -372,7 +372,7 @@ function SessionBox() {
       >
         <div className='flex-1 min-w-0'>
           <div className='font-medium text-gray-900 truncate'>
-            Session {sessionId.substring(0, 8)}...
+            {sessionId}
           </div>
           <div className='text-sm text-gray-500'>
             {formatDate(createdAt)}
@@ -441,7 +441,7 @@ function SessionBox() {
             sessions.map(session => (
               <div key={session.session_id} className='bg-white rounded-lg shadow hover:shadow-md transition-all duration-200'>
                 <SessionRect
-                  sessionId={session.session_id}
+                  sessionId={session.session_name}
                   createdAt={session.created_at}
                   totalTexts={session.total_texts}
                   onClick={handleSessionClick}
