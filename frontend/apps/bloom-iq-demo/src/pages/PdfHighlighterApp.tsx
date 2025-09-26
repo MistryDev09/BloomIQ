@@ -84,7 +84,7 @@ export function PdfHighlighterApp() {
     if (highlight) {
       scrollViewerTo.current(highlight);
     }
-  }, [highlights]);
+  }, [highlights]); //list of highlights
 
   useEffect(() => {
     window.addEventListener("hashchange", scrollToHighlightFromHash, false);
