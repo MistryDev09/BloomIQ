@@ -356,7 +356,7 @@ function SessionBox() {
     }
   }
 
-  function SessionRect({ sessionId, createdAt, totalTexts, onClick }) {
+  function SessionRect({ sessionId, createdAt, totalTexts, sessionName, onClick }) {
     const formatDate = (dateString) => {
       return new Date(dateString).toLocaleDateString('en-US', {
         year: 'numeric',
@@ -372,7 +372,7 @@ function SessionBox() {
       >
         <div className='flex-1 min-w-0'>
           <div className='font-medium text-gray-900 truncate'>
-            {sessionId}
+            {sessionName}
           </div>
           <div className='text-sm text-gray-500'>
             {formatDate(createdAt)}
@@ -441,9 +441,10 @@ function SessionBox() {
             sessions.map(session => (
               <div key={session.session_id} className='bg-white rounded-lg shadow hover:shadow-md transition-all duration-200'>
                 <SessionRect
-                  sessionId={session.session_name}
+                  sessionId={session.session_id}
                   createdAt={session.created_at}
                   totalTexts={session.total_texts}
+                  sessionName={session.session_name}
                   onClick={handleSessionClick}
                 />
               </div>
