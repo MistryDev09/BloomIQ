@@ -175,7 +175,27 @@ export function TextBox({ setIsBloomed, setLevels }) {
           }}
           onFocus={(e) => {
             if (!selectedFile) {
-              e.target.select()
+              // Clear the placeholder text and position cursor at beginning
+              if (text === "Type Question or Drop/Choose PDF") {
+                setText("")
+                setIsTyping(false)
+                // Set cursor to beginning after clearing text
+                setTimeout(() => {
+                  e.target.setSelectionRange(0, 0)
+                }, 0)
+              } else {
+                // If there's custom text, position cursor at beginning
+                e.target.setSelectionRange(0, 0)
+              }
+            }
+          }}
+          onBlur={(e) => {
+            if (!selectedFile) {
+              // Restore placeholder text if field is empty
+              if (e.target.value.trim() === "") {
+                setText("Type Question or Drop/Choose PDF")
+                setIsTyping(false)
+              }
             }
           }}
           onDragOver={handleDragOver}
@@ -399,7 +419,7 @@ export function SessionBox() {
         {/* Delete button at far right */}
         <button
           onClick={handleDeleteClick}
-          className='w-6 h-6 flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full border border-red-300 hover:border-red-500 transition-colors duration-200 ml-2'
+          className='w-6 h-6 flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full border-2 border-red-300 hover:border-red-500 transition-colors duration-200 ml-2'
           title='Delete session'
         >
           <svg className='w-3 h-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
