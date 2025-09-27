@@ -48,11 +48,14 @@ let PRIMARY_PDF_URL = myfile;
 export function PdfHighlighterApp() {
   const location = useLocation();
   const searchParams = new URLSearchParams(document.location.search);
-  const fileName = location.state?.fileName || 'document.pdf'; // Filename for Sessions
+
+
+  console.log("Location state:", location.state);
 
   // Check if PDF data was passed via navigation state from Home.jsx
   const pdfFromState = location.state?.pdfURL;
   const initialUrl = pdfFromState || searchParams.get("url") || PRIMARY_PDF_URL;
+  const fileName = location.state?.fileName || 'document.pdf';
 
   const [url, setUrl] = useState(initialUrl);
   const [highlights, setHighlights] = useState<Array<IHighlight>>([]);
