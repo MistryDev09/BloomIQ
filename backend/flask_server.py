@@ -70,7 +70,7 @@ def upload_questions():
 @app.route('/update_single_question', methods=['POST'])
 def update_single_question():
     """
-    Update a single question's text and re-analyze it.
+    Update a single question's label in the database.
     Expects JSON with 'document_id', 'question_id', and 'new_label'.
     :return:
     """
