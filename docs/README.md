@@ -3,20 +3,22 @@
 ---
 
 This serves as the user manual for the BloomIQ: Automatic Question Classifier. 
-Here is a link to a [video walkthrough](https://www.loom.com/share/3f3e2f0f5a5b4e6c8e2f3c8e2f3c8e2f) of the application.
+
+Here is a link to a [video walkthrough](https://youtu.be/xvFZjo5PgG0?si=sSWr2TTdgOF6SI2_) of the application.
 
 ## Features
 
 ---
 
-- Edit target bloom presets
+- Edit Target Bloom Presets
 - View Bloom's Taxonomy levels for a single question.
 - Upload a PDF file to automatically extract questions and view their Bloom's Taxonomy levels and associated Statistics.
   - Adjust Sensitivity to flag questions that may need manual review.
-- Export a summary of statistics and final Bloom's Taxonomy levels for all questions in a PDF.
+  - Manually change classifications of questions.
+- Export a Report of statistics and final Bloom's Taxonomy levels for all questions in a PDF.
 - View past sessions
   - Sessions saved automatically
-  - Delete previous session
+  - Delete previous sessions
 
 
 
@@ -24,19 +26,20 @@ Here is a link to a [video walkthrough](https://www.loom.com/share/3f3e2f0f5a5b4
 
 ---
 
-To get started with the Bloom Taxonomy session, follow these steps:
+To get started with a Bloom Taxonomy session, follow these steps:
 
 ### Settings Page
 
 **Edit Target Bloom Presets**: Click on the *"Settings"* button to customize the Bloom's Taxonomy levels according to your requirements.
 
 ### Home Page
-**Classify a single question**: Enter a question in the center text box and click *"Submit"* to view its Bloom's Taxonomy level.
+**Classify a single question**: Enter a question in the center text box and click *"Submit"* to view it's Bloom's Taxonomy level.
+
 **Upload a PDF**: Click on the *"Attach PDF"* button or *"Drag and Drop"* to select and upload a PDF file containing questions.
 
 #### Session Management
 - **View Past Sessions**: Click on the *Relevant session* to view the related analytics page of that session.
-- **Delete Session**: Click on the *"Delete"* button on the right of a session to remove it from the list.
+- **Delete Session**: Click on the *"Delete"* button on the right of the session you want to remove and follow the prompt to permanent remove the session from the list.
 
 ### Highlighting Page
 **Automatic Selection**: The system will automatically extract questions from the PDF and highlight the selected text. You can view the questions on the **sidebar** and click to highlight their corresponding text in the PDF. 
@@ -49,7 +52,7 @@ To get started with the Bloom Taxonomy session, follow these steps:
 
 ### Analytics Page
 - View detailed statistics and visualizations of the classified questions.
-- Adjust the *"Confidence Sensitivity"* slider to flag questions below the sensitivity that may need manual review.
+- Adjust the **"Confidence Sensitivity"** slider to flag questions below the sensitivity that may need manual review.
 #### Pie Chart
 - Displays the distribution of Marks across different Bloom's Taxonomy levels.
 - Any changes to classifications will be reflected in real-time.
