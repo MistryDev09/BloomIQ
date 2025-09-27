@@ -31,6 +31,7 @@ export function Analytics() {
     useEffect(() => {
         // Load profiles from Settings
         const savedProfiles = getProfiles();  // TO-DO :change from local storage
+        console.log('📁 Loaded profiles:', savedProfiles);
         setProfiles(savedProfiles);
 
         const documentIdFromUrl = searchParams.get('document');
@@ -170,48 +171,29 @@ export function Analytics() {
         firstQuestion: questions[0]
     });
     
-    // Category normalization mapping
-    const categoryMapping = {
-        'Knowledge': 'Remember',
-        'Remember': 'Remember',
-        'Comprehension': 'Understand',
-        'Understand': 'Understand',
-        'Application': 'Apply',
-        'Apply': 'Apply',
-        'Analyze': 'Analyze',
-        'Analysis': 'Analyze',
-        'Evaluation': 'Evaluate',
-        'Evaluate': 'Evaluate',
-        'Create': 'Create',
-        'Synthesis': 'Create'
-    };
 
-    // Normalize category name
-    const normalizeCategory = (category) => {
-        return categoryMapping[category] || category;
-    };
-
-    // Get target percentages from selected profile
+    // Get target percentages from selected profile using original Bloom taxonomy
     const getTargetPercentages = () => {
         const profile = profiles.find(p => p.label === selectedProfile);
         if (profile) {
+            // Handle both old and new category naming for backward compatibility
             return {
-                'Remember': profile.targets.Remember || 0,
-                'Understand': profile.targets.Understand || 0,
-                'Apply': profile.targets.Apply || 0,
-                'Analyze': profile.targets.Analyze || 0,
-                'Evaluate': profile.targets.Evaluate || 0,
-                'Create': profile.targets.Create || 0
+                'Knowledge': profile.targets.Knowledge || profile.targets.Remember || 0,
+                'Comprehension': profile.targets.Comprehension || profile.targets.Understand || 0,
+                'Application': profile.targets.Application || profile.targets.Apply || 0,
+                'Analysis': profile.targets.Analysis || profile.targets.Analyse || 0,
+                'Evaluation': profile.targets.Evaluation || profile.targets.Evaluate || 0,
+                'Synthesis': profile.targets.Synthesis || profile.targets.Create || 0
             };
         }
-        // Default fallback
+        // Default fallback using original taxonomy
         return {
-            'Remember': 15,
-            'Understand': 20,
-            'Apply': 25,
-            'Analyze': 20,
-            'Evaluate': 10,
-            'Create': 10
+            'Knowledge': 15,
+            'Comprehension': 20,
+            'Application': 25,
+            'Analysis': 20,
+            'Evaluation': 10,
+            'Synthesis': 10
         };
     };
 
@@ -275,36 +257,42 @@ export function Analytics() {
 
     const summaryStats = calculateSummaryStats();
 
-    // Calculate radar chart data
+    // Calculate radar chart data using original Bloom taxonomy
     const calculateRadarData = () => {
         if (!pieData?.pie_chart_data) return [];
 
         const targetPercentages = getTargetPercentages();
 
-        // Group actual data by normalized category names, combining duplicates
-        const normalizedActualData = {};
+        // Group actual data by original category names (no normalization)
+        const actualData = {};
         pieData.pie_chart_data.forEach(item => {
-            const normalizedName = normalizeCategory(item.category);
-            if (normalizedActualData[normalizedName]) {
-                normalizedActualData[normalizedName] += item.percentage;
+            const categoryName = item.category;
+            if (actualData[categoryName]) {
+                actualData[categoryName] += item.percentage;
             } else {
-                normalizedActualData[normalizedName] = item.percentage;
+                actualData[categoryName] = item.percentage;
             }
         });
 
-        // Use the standardized category names
-        const standardCategories = Object.keys(targetPercentages);
+        // Use the original Bloom taxonomy categories
+        const originalCategories = Object.keys(targetPercentages);
 
-        return standardCategories.map(category => {
+        return originalCategories.map(category => {
             return {
                 category,
-                actual: normalizedActualData[category] || 0,
+                actual: actualData[category] || 0,
                 target: targetPercentages[category] || 0
             };
         });
     };
 
     const radarData = calculateRadarData();
+
+    // Debug radar data
+    console.log(' Radar Data:', radarData);
+    console.log(' Selected Profile:', selectedProfile);
+    console.log(' Target Percentages:', getTargetPercentages());
+    console.log(' Pie Data:', pieData?.pie_chart_data);
 
     const handlePrint = useReactToPrint({
         contentRef: printRef,
