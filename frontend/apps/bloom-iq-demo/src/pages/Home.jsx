@@ -306,6 +306,8 @@ function SessionBox() {
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [deleteModal, setDeleteModal] = useState({ isOpen: false, sessionId: null, sessionName: '' })
+  const [isDeleting, setIsDeleting] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -356,7 +358,7 @@ function SessionBox() {
     }
   }
 
-  function SessionRect({ sessionId, createdAt, totalTexts, sessionName, onClick }) {
+  function SessionRect({ sessionId, createdAt, totalTexts, sessionName, onClick, onDelete }) {
     const formatDate = (dateString) => {
       return new Date(dateString).toLocaleDateString('en-US', {
         year: 'numeric',
@@ -365,32 +367,89 @@ function SessionBox() {
       })
     }
 
+    const handleDeleteClick = (e) => {
+      e.stopPropagation() // Prevent the session click when clicking delete
+      onDelete(sessionId, sessionName)
+    }
+
     return (
-      <button
-        className='flex flex-row w-full p-3 hover:bg-orange-50 rounded transition-colors text-left'
-        onClick={() => onClick(sessionId)}
-      >
-        <div className='flex-1 min-w-0'>
-          <div className='font-medium text-gray-900 truncate'>
-            {sessionName}
+      <div className='flex flex-row w-full p-3 hover:bg-orange-50 rounded transition-colors relative group items-center'>
+        <button
+          className='flex flex-row flex-1 text-left'
+          onClick={() => onClick(sessionId)}
+        >
+          <div className='flex-1 min-w-0'>
+            <div className='font-medium text-gray-900 truncate'>
+              {sessionName}
+            </div>
+            <div className='text-sm text-gray-500'>
+              {formatDate(createdAt)}
+            </div>
           </div>
-          <div className='text-sm text-gray-500'>
-            {formatDate(createdAt)}
-          </div>
-        </div>
-        <div className='flex items-center ml-4'>
-          <div className='text-right'>
+        </button>
+
+        {/* Question count in the middle */}
+        <div className='flex items-center mx-4'>
+          <div className='text-center'>
             <div className='text-lg font-semibold text-gray-900'>{totalTexts}</div>
             <div className='text-xs text-gray-500'>questions</div>
           </div>
         </div>
-      </button>
+
+        {/* Delete button at far right */}
+        <button
+          onClick={handleDeleteClick}
+          className='w-6 h-6 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center hover:bg-red-600 text-xs ml-2'
+          title='Delete session'
+        >
+          ×
+        </button>
+      </div>
     )
   }
 
   const handleSessionClick = (sessionId) => {
     console.log("Loading session:", sessionId)
     navigate(`/Analytics?document=${sessionId}`)
+  }
+
+  const handleDeleteClick = (sessionId, sessionName) => {
+    setDeleteModal({ isOpen: true, sessionId, sessionName })
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteModal.sessionId) return
+
+    setIsDeleting(true)
+    try {
+      const response = await fetch(`http://localhost:5001/delete_document`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ document_id: deleteModal.sessionId })
+      })
+
+      if (response.ok) {
+        // Remove the session from the local state
+        setSessions(prev => prev.filter(session => session.session_id !== deleteModal.sessionId))
+        console.log('Session deleted successfully')
+      } else {
+        const errorText = await response.text()
+        console.error('Failed to delete session:', response.status, errorText)
+        setError(`Failed to delete session: ${response.status}`)
+      }
+    } catch (err) {
+      console.error('Error deleting session:', err)
+      setError('Failed to delete session: Network error')
+    } finally {
+      setIsDeleting(false)
+      setDeleteModal({ isOpen: false, sessionId: null, sessionName: '' })
+    }
+  }
+
+  const handleDeleteCancel = () => {
+    setDeleteModal({ isOpen: false, sessionId: null, sessionName: '' })
   }
 
   if (loading) {
@@ -446,6 +505,7 @@ function SessionBox() {
                   totalTexts={session.total_texts}
                   sessionName={session.session_name}
                   onClick={handleSessionClick}
+                  onDelete={handleDeleteClick}
                 />
               </div>
             ))
@@ -460,6 +520,56 @@ function SessionBox() {
             >
               Refresh Sessions
             </button>
+          </div>
+        )}
+
+        {/* Delete Confirmation Modal */}
+        {deleteModal.isOpen && (
+          <div className='fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50'>
+            <div className='bg-white rounded-lg p-6 max-w-md w-full mx-4'>
+              <div className='flex items-center mb-4'>
+                <div className='w-10 h-10 bg-red-100 rounded-full flex items-center justify-center mr-3'>
+                  <svg className='w-6 h-6 text-red-600' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z' />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className='text-lg font-medium text-gray-900'>Delete Session</h3>
+                  <p className='text-sm text-gray-500'>This action cannot be undone</p>
+                </div>
+              </div>
+
+              <p className='text-gray-700 mb-6'>
+                Are you sure you want to delete the session "{deleteModal.sessionName}"? 
+              </p>
+
+              <div className='flex justify-end space-x-3'>
+                <button
+                  onClick={handleDeleteCancel}
+                  disabled={isDeleting}
+                  className='px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed'
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleDeleteConfirm}
+                  disabled={isDeleting}
+                  className='px-4 py-2 text-sm font-medium text-white bg-red-600 border border-transparent rounded-md hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center'
+                >
+                  {isDeleting ? (
+                    <>
+                      <svg className='animate-spin -ml-1 mr-2 h-4 w-4 text-white' fill='none' viewBox='0 0 24 24'>
+                        <circle className='opacity-25' cx='12' cy='12' r='10' stroke='currentColor' strokeWidth='4'></circle>
+                        <path className='opacity-75' fill='currentColor' d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
+                      </svg>
+                      Deleting...
+                    </>
+                  ) : (
+                    'Delete Session'
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
