@@ -1,0 +1,62 @@
+# User Manual
+
+---
+
+This serves as the user manual for the BloomIQ: Automatic Question Classifier. 
+Here is a link to a [video walkthrough](https://www.loom.com/share/3f3e2f0f5a5b4e6c8e2f3c8e2f3c8e2f) of the application.
+
+## Features
+
+---
+
+- Edit target bloom presets
+- View Bloom's Taxonomy levels for a single question.
+- Upload a PDF file to automatically extract questions and view their Bloom's Taxonomy levels and associated Statistics.
+  - Adjust Sensitivity to flag questions that may need manual review.
+- Export a summary of statistics and final Bloom's Taxonomy levels for all questions in a PDF.
+- View past sessions
+  - Sessions saved automatically
+  - Delete previous session
+
+
+
+## Getting Started
+
+---
+
+To get started with the Bloom Taxonomy session, follow these steps:
+
+### Settings Page
+
+1. **Edit Target Bloom Presets**: Click on the *"Settings"* button to customize the Bloom's Taxonomy levels according to your requirements.
+
+### Home Page
+2. **Classify a single question**: Enter a question in the center text box and click *"Submit"* to view its Bloom's Taxonomy level.
+3. **Upload a PDF**: Click on the *"Attach PDF"* button or *"Drag and Drop"* to select and upload a PDF file containing questions.
+
+#### Session Management
+- **View Past Sessions**: Click on the *Relevant session* to view the related analytics page of that session.
+- **Delete Session**: Click on the *"Delete"* button on the right of a session to remove it from the list.
+
+### Highlighting Page
+4. **Automatic Selection**: The system will automatically extract questions from the PDF and highlight the selected text. You can view the questions on the sidebar and click to highlight their corresponding text in the PDF. Use this point to review questions and delete/add questions manually with a drag of the mouse.
+5. **Analyze Questions**: Click on the *"Analyze Highlights"* button to classify all extracted questions and view their Bloom's Taxonomy levels and statistics.
+
+### Analytics Page
+- View detailed statistics and visualizations of the classified questions.
+- Adjust the *"Confidence Sensitivity"* slider to flag questions below the sensitivity that may need manual review.
+#### Pie Chart
+- Displays the distribution of Marks across different Bloom's Taxonomy levels.
+- Any changes to classifications will be reflected in real-time.
+
+#### Radar Chart
+- Visualise the distribution of Bloom's Taxonomy levels based on a selected Target Bloom Preset.
+- Change the Target Bloom Preset from the dropdown below (*"Analysis Profile"*) to see how well the questions align with the selected preset.
+
+### Export Page
+6. **Export Report**: Click on the *"Print/Export Report"* button to generate and download a PDF Report of the statistics and final Bloom's Taxonomy levels and confidences for all questions.
+
+
+
+
+
