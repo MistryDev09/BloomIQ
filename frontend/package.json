@@ -10,7 +10,8 @@
     "build": "npm run build -w react-pdf-highlighter && npm run build -w bloom-iq-demo",
     "build:library": "npm run build -w react-pdf-highlighter",
     "build:app": "npm run build -w bloom-iq-demo",
-    "test": "npm run test -w react-pdf-highlighter",
+    "test": "vitest",
+    "test:run": "vitest run",
     "lint": "npm run lint --workspaces",
     "format": "npm run format --workspaces"
   },
@@ -19,6 +20,16 @@
     "apps/*"
   ],
   "devDependencies": {
-    "@biomejs/biome": "1.9.0"
+    "@biomejs/biome": "1.9.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.8.0",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "global-jsdom": "^27.0.0",
+    "jsdom": "^27.0.0",
+    "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "react-to-print": "^3.1.1"
   }
 }

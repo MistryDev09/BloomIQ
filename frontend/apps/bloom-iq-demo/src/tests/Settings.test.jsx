@@ -1,83 +1,51 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+// apps/bloom-iq-demo/src/tests/Settings.test.jsx
+import { render, screen } from '@testing-library/react'
+import { describe, test, vi, expect } from 'vitest'
+import React from 'react'
+import { Table } from '../components/Settings'
 
-import {Table, Settings} from '../Settings'
- 
-describe("Settings component", () => {
-
+describe('Settings component', () => {
   const test_presets = [
     {
-      label: "preset_1",
-      targets: 
-        {
-          Remember: 1,
-          Understand: 1,
-          Apply: 1,
-          Analyse: 1,
-          Evaluate: 1,
-          Create: 1
-        }
+      label: 'preset_1',
+      targets: { Knowledge: 1, Comprehension: 1, Application: 1, Analysis: 1, Evaluation: 1, Synthesis: 1 },
     },
     {
-      label: "preset_2",
-      targets: 
-        {
-          Remember: 1,
-          Understand: 1,
-          Apply: 1,
-          Analyse: 1,
-          Evaluate: 1,
-          Create: 1
-        }
+      label: 'preset_2',
+      targets: { Knowledge: 1, Comprehension: 1, Application: 1, Analysis: 1, Evaluation: 1, Synthesis: 1 },
     },
     {
-      label: "preset_3",
-      targets: 
-        {
-          Remember: 1,
-          Understand: 1,
-          Apply: 1,
-          Analyse: 1,
-          Evaluate: 1,
-          Create: 1
-        }
+      label: 'preset_3',
+      targets: { Knowledge: 1, Comprehension: 1, Application: 1, Analysis: 1, Evaluation: 1, Synthesis: 1 },
     },
   ]
 
-  const levels = ["Remember", "Understand", "Apply", "Analyse", "Evaluate", "Create"]
+  const levels = ['Knowledge', 'Comprehension', 'Application', 'Analysis', 'Evaluation', 'Synthesis']
 
-	test("render table headings", () => { // test: if headings appear
+  test('renders table headings', () => {
+    const setPresets = vi.fn()
+    render(<Table presets={[]} setPresets={setPresets} />)
 
-		const setPresets = vi.fn() 
+    const headers = screen.getAllByRole('columnheader')
+    expect(headers).toHaveLength(levels.length + 2) // +2 for empty first cell and Total
+    levels.forEach((level, index) => {
+      expect(headers[index + 1]).toHaveTextContent(level)
+    })
+  })
 
-		render( <Table presets={[]} setPresets={setPresets}></Table> )
+  test('renders preset values correctly', () => {
+    const setPresets = vi.fn()
+    render(<Table presets={test_presets} setPresets={setPresets} />)
 
-		const cells = screen.getAllByRole("columnheader") // uses aria-roles
-		cells.slice(1).map((c, i) => ( // skip the first empty cell
-
-      expect(c).toHaveTextContent(levels[i]) // do the headings show up
-
-    ))
-
-	})
-
-  test("render some preset values", () => { // test: preset show up and the preset name
-    
-  		const setPresets = vi.fn() 
-
-      render( <Table presets={test_presets} setPresets={setPresets}></Table> )
-
-      expect(screen.getByText("preset_1")).toBeInTheDocument()
-      expect(screen.getByText("preset_2")).toBeInTheDocument()
-      expect(screen.getByText("preset_3")).toBeInTheDocument()
-
-    
-      const inputs = screen.getAllByRole("spinbutton")
-      inputs.map((input) => (
-
-        expect(parseInt(input.value, 10)).toBe(1)
-
-      ))
-
+    // Check preset labels
+    test_presets.forEach((preset) => {
+      expect(screen.getByText(preset.label)).toBeInTheDocument()
     })
 
+    // Check inputs
+    const inputs = screen.getAllByRole('spinbutton')
+    inputs.forEach((input) => {
+      expect(parseInt(input.value, 10)).toBe(1)
+    })
+  })
 })

@@ -19,7 +19,7 @@ export function Highlight({
   onMouseOut,
   isScrolledTo,
 }: Props) {
-  const { rects, boundingRect } = position;
+  const { rects } = position;
 
   return (
     <div

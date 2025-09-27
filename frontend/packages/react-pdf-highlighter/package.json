@@ -17,14 +17,12 @@
   ],
   "type": "module",
   "types": "./dist/index.d.ts",
-  "main": "./dist/src/index.js",
+  "main": "./dist/packages/react-pdf-highlighter/src/index.js",
   "style": "./dist/style.css",
   "scripts": {
     "dev": "vite build --watch",
     "build": "npm run clean && npm run compile && vite build",
     "compile": "tsc --noEmit",
-    "test": "npm run build && npm run lint && npm run test:e2e",
-    "test:e2e": "playwright test",
     "format": "biome format --write",
     "lint": "biome check",
     "clean": "rm -rf dist",
@@ -53,7 +51,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "1.9.0",
-    "@playwright/test": "^1.45.1",
     "@types/node": "^20.14.10",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",

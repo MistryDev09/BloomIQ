@@ -27,7 +27,7 @@ export function Home() {
   )
 }
 
-function TextBox({ setIsBloomed, setLevels }) {
+export function TextBox({ setIsBloomed, setLevels }) {
   const [isTyping, setIsTyping] = useState(false)
   const [text, setText] = useState("Type Question or Drop/Choose PDF")
   const [selectedFile, setSelectedFile] = useState(null)
@@ -280,7 +280,7 @@ export function BloomLevels({ levels }) {
         </div>
 
         <div className='space-y-3'>
-          {levels.length === 0 ? (
+          {!levels ||  levels.length === 0 ? (
             <div className="text-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-3"></div>
               <p className="text-gray-600">Analyzing question...</p>
@@ -302,7 +302,7 @@ export function BloomLevels({ levels }) {
   )
 }
 
-function SessionBox() {
+export function SessionBox() {
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
