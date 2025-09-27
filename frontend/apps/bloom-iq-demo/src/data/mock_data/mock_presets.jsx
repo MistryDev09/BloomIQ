@@ -4,12 +4,12 @@ export const Mock_Presets = [
 		label: "1st year",
 		targets: 
 			{
-				Remember: 30,
-				Understand: 35,
-				Apply: 20,
-				Analyse: 10,
-				Evaluate: 3,
-				Create: 2
+				Knowledge: 30,
+				Comprehension: 35,
+				Application: 20,
+				Analysis: 10,
+				Evaluation: 3,
+				Synthesis: 2
 			}
 	},
 
@@ -17,12 +17,12 @@ export const Mock_Presets = [
 		label: "2nd year",
 		targets: 
 			{
-				Remember: 15,
-				Understand: 25,
-				Apply: 25,
-				Analyse: 20,
-				Evaluate: 10,
-				Create: 5
+				Knowledge: 15,
+				Comprehension: 25,
+				Application: 25,
+				Analysis: 20,
+				Evaluation: 10,
+				Synthesis: 5
 			}
 	},
 
@@ -30,12 +30,12 @@ export const Mock_Presets = [
 		label: "3rd year",
 		targets: 
 			{
-				Remember: 10,
-				Understand: 15,
-				Apply: 20,
-				Analyse: 25,
-				Evaluate: 15,
-				Create: 15
+				Knowledge: 10,
+				Comprehension: 15,
+				Application: 20,
+				Analysis: 25,
+				Evaluation: 15,
+				Synthesis: 15
 			}
 	}
 
