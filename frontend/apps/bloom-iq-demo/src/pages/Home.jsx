@@ -399,10 +399,12 @@ function SessionBox() {
         {/* Delete button at far right */}
         <button
           onClick={handleDeleteClick}
-          className='w-6 h-6 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center hover:bg-red-600 text-xs ml-2'
+          className='w-6 h-6 flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full border border-red-300 hover:border-red-500 transition-colors duration-200 ml-2'
           title='Delete session'
         >
-          ×
+          <svg className='w-3 h-3' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
+          </svg>
         </button>
       </div>
     )
