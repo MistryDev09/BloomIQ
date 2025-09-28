@@ -26,8 +26,8 @@ class text_Manager:
         # Pattern to match question numbering at the beginning (e.g., "a)", "1.", "2)", "i.", etc.)
         question_number_pattern = r'^\s*[a-zA-Z0-9]+[.)]\s*'
 
-        # Pattern to match mark at the end (e.g., "[1]", "[78]", etc.)
-        mark_pattern = r'\s*\[(\d+)\]\s*$'
+        # Pattern to find mark at the end (e.g., "[1]", "[78]", etc.)
+        mark_pattern = r'\s*\[(\d+)\].*$'
 
         # Extract mark
         mark_match = re.search(mark_pattern, text)
