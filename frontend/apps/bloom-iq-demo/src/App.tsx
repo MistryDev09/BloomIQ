@@ -6,7 +6,7 @@ import './styles/pages/home.css';
 
 export function App(): JSX.Element {
   return (
-    <Router basename="/react-pdf-highlighter">
+    <Router basename="/bloomiq">
       <Routes>
         <Route path="/" element={<Home/>} />
         <Route path="/PdfHighlighterApp" element={<PdfHighlighterApp />} />
