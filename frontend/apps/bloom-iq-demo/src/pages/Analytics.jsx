@@ -10,7 +10,7 @@ import { getProfiles } from '../components/Settings';
 import { BloomLevels } from './Home';
 import logo from '../assets/images/logo.PNG';
 
-// Pretty colors for our pie chart - enough for any number of categories
+// Pretty colors for our pie chart 
 const COLORS = [
   '#8B5CF6', '#06B6D4', '#10B981', '#F59E0B', '#EF4444', '#EC4899',
   '#8B5A2B', '#6B7280', '#84CC16', '#F97316'
