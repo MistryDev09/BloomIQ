@@ -149,7 +149,7 @@ def delete_document():
     return jsonify({'status': 'success', 'message': 'Document deleted'}), 200
 
 
-@app.route('/get_pie_chart', methods=['POST'])
+@app.route('/get_pie_chart', methods=['GET'])
 def get_pie_chart():
     """
     Get pie chart data for a specific document.
@@ -171,7 +171,7 @@ def get_pie_chart():
          'total_marks': total_marks,
         'categories_count' : len(pie_data)}), 200
 
-@app.route('/get_statistics', methods=['POST'])
+@app.route('/get_statistics', methods=['GET'])
 def get_statistics():
     """
     Get detailed statistics for a specific document.
