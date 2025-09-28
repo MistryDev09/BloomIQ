@@ -144,12 +144,12 @@ export function Analytics() {
             // Now fetch pie chart data and statistics in parallel (faster!)
             const [pieResponse, statsResponse] = await Promise.all([
                 fetch('http://localhost:5001/get_pie_chart', {
-                    method: 'POST',
+                    method: 'GET',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ document_id: documentId })
                 }),
                 fetch('http://localhost:5001/get_statistics', {
-                    method: 'POST',
+                    method: 'GET',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ document_id: documentId })
                 })
