@@ -180,7 +180,6 @@ bloomiq/
 │   ├── Model_Manager.py       # AI model management
 │   ├── Stats_Manager.py       # Analytics processing
 │   ├── text_Manager.py        # Text processing utilities
-│   ├── back4pdf.py           # PDF processing
 │   └── requirements.txt       # Python dependencies
 │
 ├── frontend/                   # React TypeScript frontend
