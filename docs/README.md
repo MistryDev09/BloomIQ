@@ -92,7 +92,7 @@ To get started with a Bloom Taxonomy session, follow these steps:
 - Mark Distribution: 
   - A breakdown of how many questions fall under each mark category.
   
-![image](docs/Screenshot 2025-09-28 at 15.04.15.png)
+![image](Screenshot 2025-09-28 at 15.04.15.png)
 
 ### Export Page
 6. **Export Report**: Click on the *"Print/Export Report"* button to generate and download a PDF Report of the statistics and final Bloom's Taxonomy levels and confidences for all questions.
