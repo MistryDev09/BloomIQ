@@ -1,5 +1,3 @@
-import json
-
 from pymongo import MongoClient
 from pymongo.errors import ConnectionFailure
 from typing import Dict, Any, Optional, List
