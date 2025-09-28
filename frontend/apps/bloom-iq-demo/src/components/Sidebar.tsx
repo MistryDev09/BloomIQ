@@ -1,15 +1,20 @@
+// React hooks and navigation
 import { useState } from 'react';
+// TypeScript types for PDF highlights
 import type { IHighlight } from "react-pdf-highlighter";
+// For navigating to the analytics page
 import { useNavigate } from "react-router-dom";
 
+// Props that the parent component passes to this sidebar
 interface Props {
-  highlights: Array<IHighlight>;
-  resetHighlights: () => void;
-  removeHighlight: (highlightId: string) => void; // New prop for removing individual highlights
-    pdfName: string; // new prop for PDF name
+  highlights: Array<IHighlight>; // All the highlights to show
+  resetHighlights: () => void; // Function to clear all highlights
+  removeHighlight: (highlightId: string) => void; // Function to remove a single highlight
+  pdfName: string; // Name of the PDF file being analyzed
 }
 
 
+// Update the URL hash to point to a specific highlight (for deep linking)
 const updateHash = (highlight: IHighlight) => {
   document.location.hash = `highlight-${highlight.id}`;
 };
@@ -17,50 +22,57 @@ const updateHash = (highlight: IHighlight) => {
 export function Sidebar({
   highlights,
   resetHighlights,
-  removeHighlight, // Accept the new prop
-                            pdfName, // Accept the new prop
+  removeHighlight, // Function to remove individual highlights
+  pdfName, // Name of the PDF file
 }: Props) {
+  // Track whether we're currently analyzing highlights
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  // For navigating to other pages
   const navigate = useNavigate();
 
 
+  // Main function that sends highlights to the backend for AI analysis
   const analyzeHighlights = async () => {
-  console.log('🔍 Starting analysis...', { highlightsCount: highlights.length });
+    console.log('🔍 Starting analysis...', { highlightsCount: highlights.length });
 
-  if (highlights.length === 0) {
-    alert('No highlights to analyze!');
-    return;
-  }
+    // Can't analyze if there are no highlights
+    if (highlights.length === 0) {
+      alert('No highlights to analyze!');
+      return;
+    }
 
-  setIsAnalyzing(true);
-  console.log('✅ Set analyzing state to true');
+    // Show loading state on the button
+    setIsAnalyzing(true);
+    console.log('✅ Set analyzing state to true');
 
   try {
-    // Reverse highlights before extracting text
+    // Extract text from highlights in reverse order (so they appear in document order)
     const highlightTexts = highlights
-      .slice() // clone array to avoid mutating original
-      .reverse()
-      .map(highlight => highlight.content.text)
-      .filter(text => text && text.trim().length > 0);
+      .slice() // Make a copy so we don't mess with the original array
+      .reverse() // Reverse because highlights are added to the beginning of the array
+      .map(highlight => highlight.content.text) // Get just the text content
+      .filter(text => text && text.trim().length > 0); // Remove empty highlights
 
-    console.log('📝 Extracted highlight texts:', {
+    console.log(' Extracted highlight texts:', {
       totalHighlights: highlights.length,
       extractedTexts: highlightTexts.length,
       texts: highlightTexts
     });
 
+    // Make sure we actually got some text to analyze
     if (highlightTexts.length === 0) {
       alert('No text content found in highlights!');
-      console.log('❌ No text content found');
+      console.log(' No text content found');
       return;
     }
 
-    console.log('🚀 Making request to backend...');
+    // Prepare the data to send to our backend
+    console.log(' Making request to backend...');
     const requestBody = {
-      document_name: pdfName, // Use the passed pdfName prop
-      questions: highlightTexts
+      document_name: pdfName, // Name of the PDF file
+      questions: highlightTexts // All the highlighted text as questions
     };
-    console.log('📤 Request body:', requestBody);
+    console.log(' Request body:', requestBody);
 
     const response = await fetch('http://localhost:5001/upload_questions', {
       method: 'POST',
@@ -70,37 +82,37 @@ export function Sidebar({
       body: JSON.stringify(requestBody),
     });
 
-    console.log('📥 Response status:', response.status);
-    console.log('📥 Response ok:', response.ok);
+    console.log(' Response status:', response.status);
+    console.log(' Response ok:', response.ok);
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.log('❌ Response error:', errorText);
+      console.log(' Response error:', errorText);
       throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
     }
 
     const uploadResult = await response.json();
-    console.log('✅ Upload result:', uploadResult);
+    console.log(' Upload result:', uploadResult);
     const documentId = uploadResult.document_id;
 
     if (!documentId) {
-      console.log('❌ No document ID in response');
+      console.log(' No document ID in response');
       throw new Error('Failed to create document');
     }
 
-    console.log('🔍 Fetching questions for document:', documentId);
+    console.log(' Fetching questions for document:', documentId);
     // Now fetch the questions with their analysis from the document
     const questionsResponse = await fetch(`http://localhost:5001/get_questions_from_document?document_id=${documentId}`);
 
-    console.log('📥 Questions response status:', questionsResponse.status);
+    console.log(' Questions response status:', questionsResponse.status);
     if (!questionsResponse.ok) {
       const errorText = await questionsResponse.text();
-      console.log('❌ Questions response error:', errorText);
+      console.log(' Questions response error:', errorText);
       throw new Error('Failed to fetch analyzed questions');
     }
 
     const questions = await questionsResponse.json();
-    console.log('✅ Questions fetched:', questions);
+    console.log(' Questions fetched:', questions);
 
     // Navigate to analytics page with the new document in same tab
     navigate(`/Analytics?document=${documentId}`);
@@ -109,30 +121,30 @@ export function Sidebar({
     // window.open(`/react-pdf-highlighter/Analytics?document=${documentId}`, '_blank');
 
   } catch (error) {
-    console.error('❌ Analysis failed:', error);
+    console.error(' Analysis failed:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
     alert(`Analysis failed: ${errorMessage}`);
   } finally {
-    console.log('🔄 Resetting analyzing state');
+    console.log(' Resetting analyzing state');
     setIsAnalyzing(false);
   }
 };
 
   return (
     <div className="sidebar" style={{ width: "25vw" }}>
+      {/* Header section with app name */}
       <div className="description" style={{ padding: "1rem" }}>
         <h2 style={{ marginBottom: "1rem" }}>
         BloomIQ
         </h2>
       </div>
-      
-      {/* Analysis Button */}
+      {/* Big blue button to analyze highlights - only shows if there are highlights */}
       {highlights.length > 0 && (
         <div style={{ padding: "1rem", borderBottom: "1px solid #ccc" }}>
           <button
             type="button"
             onClick={() => {
-              console.log('🖱️ Button clicked!', { highlightsLength: highlights.length, isAnalyzing });
+              console.log('️ Button clicked!', { highlightsLength: highlights.length, isAnalyzing });
               analyzeHighlights();
             }}
             disabled={isAnalyzing}
