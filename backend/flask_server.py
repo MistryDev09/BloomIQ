@@ -6,12 +6,16 @@ from text_Manager import text_Manager
 from Stats_Manager import StatsManager
 
 
-""" STARTING MONGO SERVER
+""" STARTING MONGO SERVER on macos
 brew services start mongodb/brew/mongodb-community
 """
 
+# Initialize Flask app
 app = Flask(__name__)
+
+# Enable CORS for all routes and origins
 CORS(app, origins="*", methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
+
 
 '''DB CONNECTION'''
 db = dbCommunicator()
@@ -24,7 +28,12 @@ stats = StatsManager()
 
 @app.route('/test-cors', methods=['GET', 'POST', 'OPTIONS'])
 def test_cors():
-    """Test endpoint to verify CORS is working"""
+    """
+    Test endpoint to verify CORS configuration
+
+    Returns:
+        JSON response confirming CORS functionality and the HTTP method used
+    """
     return jsonify({
         'status': 'success',
         'message': 'CORS is working!',
@@ -34,8 +43,16 @@ def test_cors():
 @app.route('/analyze_single_question', methods=['POST'])
 def analyze_single_question():
     """
-    Analyze a single question from JSON body.
+    Analyze and classify a single question
+
+    Expected JSON payload:
+        {
+            "q_text": "Question text to analyze"
+        }
+
     :return:
+        JSON response containing the original text and classification results
+        with confidence scores for different Bloom's taxonomy categories
     """
     data = request.get_json()
     question_text = data['q_text']
@@ -50,13 +67,29 @@ def analyze_single_question():
 def session_previews():
     """
     Get previews of all sessions from the database. in order of most recent first
+
     :return:
+        JSON array of document previews, ordered by most recent first.
+        Each preview contains basic document information like ID, name,
+        creation date, and summary statistics.
     """
     all_sessions = db.list_bloom_documents()
     return jsonify(all_sessions)
 
 @app.route('/upload_questions', methods=['POST'])
 def upload_questions():
+    """
+        Upload a batch of questions and create a new document in the database.
+
+        Expected JSON payload:
+            {
+                "questions": [array of question objects],
+                "document_name": "Name for the new document"
+            }
+
+        :return:
+            JSON response with success status and the new document ID
+    """
     data = request.get_json()
     all_new_questions = data['questions']
     document_name = data['document_name']
@@ -70,9 +103,18 @@ def upload_questions():
 @app.route('/update_single_question', methods=['POST'])
 def update_single_question():
     """
-    Update a single question's label in the database.
-    Expects JSON with 'document_id', 'question_id', and 'new_label'.
+    Update the classification label of a specific question in a document.
+
+    Expected JSON payload:
+        {
+            "document_id": "ID of the document containing the question",
+            "question_id": "ID of the question to update",
+            "new_label": "New Bloom's taxonomy label"
+        }
+
     :return:
+        JSON response with success status and updated question data,
+        or error message if question not found
     """
     data = request.get_json()
     document_id = data['document_id']
@@ -94,6 +136,7 @@ def delete_document():
     Delete a document by its ID.
     Expects JSON with 'document_id'.
     :return:
+        JSON response with success status or error message if document not found
     """
     data = request.get_json()
     document_id = data['document_id']
@@ -112,6 +155,9 @@ def get_pie_chart():
     Get pie chart data for a specific document.
     Expects 'document_id' in JSON body.
     :return:
+        pie chart data in JSON format
+        total marks
+        number of categories
     """
     document = request.get_json()
     document_id = document['document_id']
@@ -131,6 +177,7 @@ def get_statistics():
     Get detailed statistics for a specific document.
     Expects 'document_id' in JSON body.
     :return:
+        JSON with various statistics about the document's questions
     """
     document = request.get_json()
     document_id = document['document_id']
@@ -149,6 +196,7 @@ def get_questions_from_document():
     Get all questions from a document.
     Expects 'document_id' as a query parameter.
     :return:
+        JSON array of all questions in the document
     """
     document_id = request.args.get('document_id')
 
