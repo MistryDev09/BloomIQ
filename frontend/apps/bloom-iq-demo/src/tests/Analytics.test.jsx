@@ -4,6 +4,12 @@ import { Analytics } from "../pages/Analytics";
 import { MemoryRouter } from 'react-router-dom'
 import { expect } from "vitest";
 
+/*
+  This test suite verifies the Analytics page functionality.
+  It mocks fetch calls to simulate backend responses for session previews, questions, pie chart data, statistics, and summary stats.
+  The tests check for the loading state, rendering of summary statistics, and the question table after data is fetched.
+*/
+
 // mock fetch globally
 beforeEach(() => {
   global.fetch = vi.fn((url) => {
@@ -68,43 +74,7 @@ beforeEach(() => {
         }),
       });
     }
-    if (url.includes("pie-data")) {
-      return Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve({
-          pie_chart_data: [{ category: "Knowledge", marks: 10, percentage: 50 }],
-        }),
-      });
-    }
-    if (url.includes("radar-data")) {
-      return Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve([
-          { category: "Knowledge", actual: 10, target: 12 },
-        ]),
-      });
-    }
-    if (url.includes("get-session-results")) {
-      return Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve([
-          {
-            _id: "q1",
-            text: "What is",
-            mark: 1,
-            classifications: [{ label: "Knowledge", score: 0.9 }],
-          },
-        ]),
-      });
-    }
-    if (url.includes("session") && url.includes("latest")) {
-      return Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve({ _id: "s1" }),
-      });
-    }
-    return Promise.reject(new Error("Unknown endpoint"));
-  });
+  })
 });
 
 afterEach(() => {
@@ -112,12 +82,12 @@ afterEach(() => {
 });
 
 describe("Analytics page", () => {
-  test("renders loading state first", () => {
+  test("renders loading state first", () => { // test: renders loading state first
     render(<MemoryRouter> <Analytics /> </MemoryRouter>);
     expect(screen.getByText(/loading/i)).toBeInTheDocument();
   });
 
-  test("renders summary stats after fetch", async () => {
+  test("renders summary stats after fetch", async () => { // test: renders summary stats
     render(<MemoryRouter> <Analytics /> </MemoryRouter>);
 
     const element = await screen.findAllByText(/Total Questions/i);
@@ -126,7 +96,7 @@ describe("Analytics page", () => {
     expect(screen.getByText("85%")).toBeInTheDocument(); // from summaryStats
   });
 
-  test("renders question table after fetch", async () => {
+  test("renders question table after fetch", async () => { // test: renders question table
     render(<MemoryRouter> <Analytics /> </MemoryRouter>);
   
     const element = await screen.findAllByText(/what is/i);

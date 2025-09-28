@@ -3,6 +3,12 @@ import { useNavigate } from "react-router-dom"
 import { Settings } from '../components'
 import logo from '../assets/images/logo.PNG'
 
+/*
+  This component returns the home page with options to input a question or upload a PDF.
+  It also displays previous analysis sessions and their details.
+  It uses other components like TextBox, BloomLevels, and SessionBox for specific functionalities.
+  It contains states for managing the state of blooming a question and the levels returned from the backend.
+*/
 export function Home() {
   const [isBloomed, setIsBloomed] = useState(false)
   const [levels, setLevels] = useState([])
@@ -27,6 +33,12 @@ export function Home() {
   )
 }
 
+/*
+  This component provides a text area for users to type a question or upload a PDF file. 
+  It handles file selection, drag-and-drop, and form submission to either analyze the question or open the PDF in the PdfHighlighterApp.
+  These are handled through various event handlers and state management hooks
+
+*/
 export function TextBox({ setIsBloomed, setLevels }) {
   const [isTyping, setIsTyping] = useState(false)
   const [text, setText] = useState("Type Question or Drop/Choose PDF")
@@ -244,6 +256,11 @@ export function TextBox({ setIsBloomed, setLevels }) {
   )
 }
 
+/*
+This component displays the Bloom's taxonomy classification results in a styled format.
+It shows each classification with its confidence level, a progress bar, and highlights the most likely classification.
+It handles loading states and displays a message while analysis is in progress.
+*/
 export function BloomLevels({ levels }) {
   function BloomRect({ label, conf, confidence_score, isTop }) {
     const getConfidenceColor = (score) => {
@@ -322,13 +339,18 @@ export function BloomLevels({ levels }) {
   )
 }
 
+/*
+  This component fetches and displays a list of previous analysis sessions from the backend.
+  It allows users to click on a session to view its details or delete a session with confirmation.
+  It handles loading states, error states, and sorts sessions by creation date (most recent first).
+*/
 export function SessionBox() {
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, sessionId: null, sessionName: '' })
   const [isDeleting, setIsDeleting] = useState(false)
-  const navigate = useNavigate()
+  const navigate = useNavigate() // this is used to go to the Analytics page with the session ID
 
   useEffect(() => {
     fetchSessions()
@@ -378,6 +400,11 @@ export function SessionBox() {
     }
   }
 
+  /*
+    This component represents a single session entry in the list.
+    It displays the session name, creation date, and question count.
+    It includes buttons to load the session or delete it, with appropriate event handling to prevent unwanted propagation.
+  */
   function SessionRect({ sessionId, createdAt, totalTexts, sessionName, onClick, onDelete }) {
     const formatDate = (dateString) => {
       return new Date(dateString).toLocaleDateString('en-US', {
@@ -600,13 +627,14 @@ export function SessionBox() {
 }
 
 // ===============
-// HELPER FUNCTIONS
-// ===============
-
-// ===============
 // FLASK API CALLS
 // ===============
 
+/*
+This function sends the user's question to the backend for analysis.
+It sets a loading state while waiting for the response and processes the returned classification data.
+It updates the levels state with the transformed data or handles errors appropriately.
+*/
 function sendQuestion(question, setLevels) {
   // Set loading state
   setLevels([])

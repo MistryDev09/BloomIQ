@@ -1,6 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Mock_Presets } from '../data';
 
+/*
+  Settings component allows users to define and manage Bloom's taxonomy profiles.
+  Profiles consist of target percentages for each taxonomy level and are saved in localStorage.
+  Users can add, edit, and reset profiles to default values.
+*/
 function Settings() {
   const [presets, setPresets] = useState(Mock_Presets);
   const [successMessage, setSuccessMessage] = useState('');
@@ -20,7 +25,7 @@ function Settings() {
   return (
     <div className="flex items-center justify-center">
       <button
-        onClick={() => setShowModal(true)}
+        onClick={() => setShowModal(true)} // shows the settings as a modal
         className="absolute bottom-0 left-0 m-10 px-5 py-2 rounded-lg bg-slate-200 text-gray-900 font-medium hover:bg-slate-100 transition"
       >
         Settings
@@ -42,6 +47,10 @@ function Settings() {
                 {successMessage}
               </div>
             )}
+
+            <div className='text-black p-3'>Download User Manual here:
+              <a href="src/assets/pdf/BloomIQ_User_Manual.pdf" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline mb-4">BloomIQ User Manual</a>
+            </div>
 
             <div className="flex justify-end gap-3 mt-8">
               <button
@@ -70,6 +79,11 @@ function Settings() {
   );
 }
 
+/*
+  Table component renders the editable table for Bloom's taxonomy profiles.
+  It uses the native HTML table element for better accessibility and responsiveness.
+  It also does validation to ensure each profile sums to 100%.
+*/
 export function Table({ presets, setPresets }) {
   const levels = ["Knowledge", "Comprehension", "Application", "Analysis", "Evaluation", "Synthesis"];
 
@@ -155,7 +169,7 @@ function handleInputChange(presets, setPresets, colLabel, levelLabel, value) {
   setPresets(updatedPresets);
 }
 
-function applyPresets(presets, setSuccessMessage) {
+function applyPresets(presets, setSuccessMessage) { 
   const invalid = presets.filter(
     (p) => Object.values(p.targets).reduce((sum, v) => sum + (v || 0), 0) !== 100
   );
@@ -168,7 +182,7 @@ function applyPresets(presets, setSuccessMessage) {
   setTimeout(() => setSuccessMessage(''), 3000);
 }
 
-function resetToDefaults(setPresets) {
+function resetToDefaults(setPresets) { // reset to the stub data
   if (confirm('Reset all profiles to default values?')) {
     setPresets(Mock_Presets);
   }

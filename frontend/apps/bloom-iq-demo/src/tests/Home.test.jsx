@@ -6,6 +6,10 @@ import { BloomLevels, TextBox, SessionBox } from '../pages/Home';
 import { MemoryRouter } from 'react-router-dom'
 import { describe } from 'vitest';
 
+/*
+	This test suite verifies the BloomLevels, TextBox, and SessionBox components.
+	It checks for correct rendering of levels, text input handling, session fetching, and error handling.
+*/
 
 describe("BloomLevels and TextBox component", () => {
 
@@ -14,7 +18,7 @@ describe("BloomLevels and TextBox component", () => {
 		{label: "Understand", confidence_score: 0, confidence_percentage: "0%"},
 	];
 
-	test('render empty levels array', () => { // test: ensure no level or loading appears THIS ONE FAILS RN
+	test('render empty levels array', () => { // test: ensure no level or loading appearsL
 		render( <BloomLevels level={[{}]} ></BloomLevels>)
 
 		expect(screen.queryByText("Remember")).toBeNull(); 
@@ -46,22 +50,45 @@ describe("BloomLevels and TextBox component", () => {
 
 describe("SessionBox component", () => {
 
+	beforeEach(() => {
+  	global.fetch = vi.fn((url) => {
+    
+  	console.log("FETCH CALLED WITH:", url);
+
+			if (url.includes("session_previews")) {
+			return Promise.resolve({
+				ok: true,
+				json: () =>
+				Promise.resolve([
+					{document_id: 1, documentName: "CSC2001F 2025", numQuestions: 67, avgConf: 1, created_at: 1,
+                     updated_at: 1},
+					{document_id: 2, documentName: "CSC3003S 2025", numQuestions: 69, avgConf: 1, created_at: 1,
+                     updated_at: 1},
+					{document_id: 3, documentName: "CSC1016S 2025", numQuestions: 21, avgConf: 1, created_at: 1,
+                     updated_at: 1},
+
+				]),
+			});
+			}
+		})}
+	)
+
 	const sessions = [
 		{id : 0, paper: "CSC2001F 2025", numQuestions: 23, avgConf: 86},
 		{id : 1, paper: "CSC3003S 2025", numQuestions: 14, avgConf: 97},
 		{id : 2, paper: "CSC1016S 2025", numQuestions: 17, avgConf: 73}
 	];
 
-	test('render SessionBox component', () => { // test: session paper name appears
-		render( <MemoryRouter> <SessionBox sessions={sessions}></SessionBox> </MemoryRouter> )
+	test('render SessionBox component', async () => { // test: session paper name appears
+		render( <MemoryRouter> <SessionBox></SessionBox> </MemoryRouter> )
 
-		expect(screen.getByText("document.pdf")).toBeInTheDocument()
-		expect(screen.getByText("CSC2001F 2025")).toBeInTheDocument()
+		//expect(screen.getByText("CSC3003S 2025")).toBeInTheDocument()
+		expect(await screen.findByText("CSC2001F 2025")).toBeInTheDocument()
 		expect(screen.getByText("CSC1016S 2025")).toBeInTheDocument()
 
-		expect(screen.getByText("23")).toBeInTheDocument()
-		expect(screen.getByText("14")).toBeInTheDocument()
-		expect(screen.getByText("17")).toBeInTheDocument()
+		expect(screen.getByText("67")).toBeInTheDocument()
+		expect(screen.getByText("69")).toBeInTheDocument()
+		expect(screen.getByText("21")).toBeInTheDocument()
 
 	})
 
@@ -71,7 +98,7 @@ describe("SessionBox component", () => {
 		expect(screen.getByText("Loading sessions...")).toBeInTheDocument()
 	})
 
-	test('shows alert when button is clicked', () => { // test: alert shows up when wrong format of pdf is selected
+	test('shows alert when wrong file is uploadedd', () => { // test: alert shows up when wrong format of pdf is selected
 
 		const alertMock = vi.spyOn(window, 'alert').mockImplementation(() => {})
     

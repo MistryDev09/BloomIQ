@@ -4,6 +4,12 @@ import { describe, test, vi, expect } from 'vitest'
 import React from 'react'
 import { Table } from '../components/Settings'
 
+/*
+  This test suite verifies the Settings component, particularly the Table sub-component.
+  It checks that the table headings render correctly and that preset values are displayed as expected.
+  Mock functions are used to simulate state updates.
+*/
+
 describe('Settings component', () => {
   const test_presets = [
     {
@@ -22,7 +28,7 @@ describe('Settings component', () => {
 
   const levels = ['Knowledge', 'Comprehension', 'Application', 'Analysis', 'Evaluation', 'Synthesis']
 
-  test('renders table headings', () => {
+  test('renders table headings', () => { // test: renders correct table headings
     const setPresets = vi.fn()
     render(<Table presets={[]} setPresets={setPresets} />)
 
@@ -33,16 +39,14 @@ describe('Settings component', () => {
     })
   })
 
-  test('renders preset values correctly', () => {
+  test('renders preset values correctly', () => { // test: renders preset values correctly
     const setPresets = vi.fn()
     render(<Table presets={test_presets} setPresets={setPresets} />)
 
-    // Check preset labels
     test_presets.forEach((preset) => {
       expect(screen.getByText(preset.label)).toBeInTheDocument()
     })
 
-    // Check inputs
     const inputs = screen.getAllByRole('spinbutton')
     inputs.forEach((input) => {
       expect(parseInt(input.value, 10)).toBe(1)
