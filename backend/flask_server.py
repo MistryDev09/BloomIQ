@@ -70,7 +70,7 @@ def upload_questions():
 @app.route('/update_single_question', methods=['POST'])
 def update_single_question():
     """
-    Update a single question's text and re-analyze it.
+    Update a single question's label in the database.
     Expects JSON with 'document_id', 'question_id', and 'new_label'.
     :return:
     """
@@ -166,4 +166,4 @@ if __name__ == '__main__':
     print("Starting BloomIQ Backend Server...")
     print("CORS enabled for all origins")
     print("Server will run on: http://localhost:5001")
-    app.run(debug=True, port=5001, host='0.0.0.0')
+    app.run(debug=False, port=5001, host='0.0.0.0')
