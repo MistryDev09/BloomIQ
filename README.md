@@ -66,6 +66,24 @@ cd backend
 pip install -r requirements.txt
 ```
 
+Best Practice: Install a virtual environment
+```bash
+# Create virtual environment
+python3 -m venv venv
+
+# Activate it
+source venv/bin/activate  # On macOS/Linux
+
+# Install requirements
+pip install -r requirements.txt
+
+# Run your app
+python flask_server.py
+
+# When done
+deactivate
+```
+
 #### Start MongoDB
 ```bash
 # Install MongoDB Community Edition
