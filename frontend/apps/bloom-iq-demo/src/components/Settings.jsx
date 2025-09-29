@@ -49,7 +49,7 @@ function Settings() {
             )}
 
             <div className='text-black p-3'>Download User Manual here:
-              <a href="src/assets/pdf/BloomIQ_User_Manual.pdf" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline mb-4">BloomIQ User Manual</a>
+              <a href="bloomiq/src/assets/pdf/BloomIQ_User_Manual.pdf" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline mb-4">BloomIQ User Manual</a>
             </div>
 
             <div className="flex justify-end gap-3 mt-8">

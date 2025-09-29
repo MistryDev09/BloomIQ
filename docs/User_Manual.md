@@ -70,6 +70,8 @@ To get started with a Bloom Taxonomy session, follow these steps:
 - Adjust the **"Confidence Sensitivity"** slider to flag questions below the sensitivity that may need manual review.
 
 ![image](Screenshot%202025-09-28%20at%2015.03.12.png)
+![image](image.png)
+
 #### Pie Chart
 - Displays the distribution of Marks across different Bloom's Taxonomy levels.
 - Any changes to classifications will be reflected in real-time.
